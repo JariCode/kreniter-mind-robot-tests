@@ -30,13 +30,15 @@ Vahvista Uusi Laite Jos Pyydetaan
     ...    laitteelta ("Check your email"). Robotin jokainen istunto näyttää uudelta
     ...    laitteelta. Koodi kirjoitetaan vasta, kun Clerk on lähettänyt sen:
     ...    odotetaan "Resend"-lähtölaskentaa ja verkkoliikenteen rauhoittumista.
-    ...    Liian aikaisin syötetty koodi hylätään. Testikoodi luetaan .env-tiedostosta,
+    ...    Liian aikaisin syötetty koodi hylätään. Verkkoa odotetaan enintään 5 s, koska
+    ...    Clerkin bottisuojauksen taustapyynnöt voivat jäädä auki pitkäksi aikaa.
+    ...    Testikoodi luetaan .env-tiedostosta,
     ...    ja se toimii vain +clerk_test-osoitteille Clerkin kehitysinstanssissa.
     ${pyydetaan}=    Run Keyword And Return Status
     ...    Wait For Elements State    text=Check your email    visible    timeout=5s
     IF    ${pyydetaan}
         Wait For Elements State    text=/Resend \\(\\d+\\)/    visible    timeout=15s
-        Wait For Load State    networkidle    timeout=10s
+        Run Keyword And Ignore Error    Wait For Load State    networkidle    timeout=5s
         Keyboard Input    type    ${CLERK_TESTIKOODI}
     END
 
