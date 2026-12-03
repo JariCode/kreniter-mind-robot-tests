@@ -18,3 +18,11 @@ __pycache__/
 
 # Python virtual environment
 .venv/
+
+# Claude Code and local test runner
+.claude/
+CLAUDE.md
+CLAUDE.local.md
+run-tests.sh
+run-tests.ps1
+tmp/
