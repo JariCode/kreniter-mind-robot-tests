@@ -265,11 +265,11 @@ Vieras osoite ei saa CORS-lupaa
 
 Pyyntörajoitus estää liialliset pyynnöt
     [Documentation]    TC03-018. Odotettu tulos: kun AI-reittien raja (60 pyyntöä 15
-    ...    minuutissa) ylittyy, palvelin vastaa 429. Testi vaatii backendin
-    ...    alkuperäiset pyyntörajat: testauksen ajaksi nostetulla AI-rajalla (600) 70
-    ...    pyyntöä ei riitä rajan ylittämiseen. Testi lukitsee AI Assistantin
-    ...    testitililtä 15 minuutiksi, joten se on merkitty tagilla hidas ja ajetaan
-    ...    erikseen.
+    ...    minuutissa) ylittyy, palvelin vastaa 429. Testi vaatii sovelluksen
+    ...    oletusrajat, joilla backend käynnistyy hidas-ajossa. Muissa ajoissa rajat on
+    ...    korotettu, eikä 70 pyyntöä riitä rajan ylittämiseen. Testi lukitsee AI
+    ...    Assistantin testitililtä 15 minuutiksi, joten se on merkitty tagilla hidas ja
+    ...    ajetaan erikseen.
     [Tags]    api    tietoturva    hidas
     ${rajoitettu}=    Set Variable    ${False}
     FOR    ${i}    IN RANGE    70
