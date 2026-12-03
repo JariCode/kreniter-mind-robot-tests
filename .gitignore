@@ -15,3 +15,6 @@ playwright-log.txt
 # Python cache
 __pycache__/
 *.pyc
+
+# Python virtual environment
+.venv/
