@@ -190,3 +190,81 @@ Aikakirjausten Maara
     ${maara}=    Evaluate
     ...    len([m for m in $vastaus.json() if (m[$kentta]['_id'] if isinstance(m.get($kentta), dict) else m.get($kentta)) == $arvo])
     RETURN    ${maara}
+
+Luo Projekti Oletussarakkeilla
+    [Documentation]    Luo projektin rajapinnan kautta oletussarakkeilla (To Do, Doing ja
+    ...    Done, columns=default) ja palauttaa sen tunnisteen. Ilman sarakkeita projektiin
+    ...    ei voi luoda tehtäviä. Lisäkentät (esim. description) lähetetään sellaisenaan.
+    [Arguments]    ${nimi}    &{lisakentat}
+    ${runko}=    Create Dictionary    name=${nimi}    columns=default    &{lisakentat}
+    ${vastaus}=    Tee Kirjautunut Pyynto    POST    /projects    ${runko}
+    Should Be Equal As Integers    ${vastaus.status_code}    201
+    ...    msg=Projektin luonti palautti ${vastaus.status_code}: ${vastaus.text}
+    RETURN    ${vastaus.json()}[_id]
+
+Hae Taulun Sarakkeet
+    [Documentation]    Palauttaa yhden taulun sarakkeet näyttöjärjestyksessä (order-kenttä).
+    ...    Projektiton taulu haetaan tyhjällä arvolla (None). Sarakkeet luetaan
+    ...    GET /board-columns -vastauksesta, jossa ovat kaikkien taulujen sarakkeet.
+    [Arguments]    ${projekti_id}
+    ${vastaus}=    Tee Kirjautunut Pyynto    GET    /board-columns
+    Should Be Equal As Integers    ${vastaus.status_code}    200
+    ${sarakkeet}=    Evaluate
+    ...    sorted([s for s in $vastaus.json() if str(s.get('projectId') or '') == str($projekti_id or '')], key=lambda s: s['order'])
+    RETURN    ${sarakkeet}
+
+Hae Sarakkeen Tunniste
+    [Documentation]    Palauttaa annetun taulun (projektin tai projektittoman, None)
+    ...    sarakkeen tunnisteen sarakkeen nimen perusteella.
+    [Arguments]    ${projekti_id}    ${nimi}
+    ${sarakkeet}=    Hae Taulun Sarakkeet    ${projekti_id}
+    ${tunnisteet}=    Evaluate    [s['_id'] for s in $sarakkeet if s['name'] == $nimi]
+    Should Not Be Empty    ${tunnisteet}    msg=Taululla ei ole saraketta ${nimi}
+    RETURN    ${tunnisteet}[0]
+
+Luo Tehtava Rajapinnalla
+    [Documentation]    Luo tehtävän rajapinnan kautta testin esivalmisteluksi ja palauttaa
+    ...    sen tunnisteen. Projektiksi tulee testijoukon PROJEKTI_ID, ellei projectId:tä
+    ...    anneta lisäkentissä (None = projektiton tehtävä). Tehtävän tila on sarake:
+    ...    jos sarake annetaan nimellä (esim. sarake=Done), sen tunniste haetaan
+    ...    rajapinnasta, muuten tehtävä menee taulun ensimmäiseen sarakkeeseen.
+    [Arguments]    ${otsikko}    ${sarake}=${None}    &{lisakentat}
+    ${oletusprojekti}=    Get Variable Value    ${PROJEKTI_ID}    ${None}
+    ${runko}=    Create Dictionary    title=${otsikko}    projectId=${oletusprojekti}
+    Set To Dictionary    ${runko}    &{lisakentat}
+    IF    $sarake is not None
+        ${sarake_id}=    Hae Sarakkeen Tunniste    ${runko}[projectId]    ${sarake}
+        Set To Dictionary    ${runko}    columnId=${sarake_id}
+    END
+    ${vastaus}=    Tee Kirjautunut Pyynto    POST    /tasks    ${runko}
+    Should Be Equal As Integers    ${vastaus.status_code}    201
+    ...    msg=Tehtävän luonti palautti ${vastaus.status_code}: ${vastaus.text}
+    RETURN    ${vastaus.json()}[_id]
+
+Tehtava On Sarakkeessa
+    [Documentation]    Tarkistaa rajapinnasta, että tehtävä on annetun taulun nimetyssä
+    ...    sarakkeessa (columnId), ja palauttaa tehtävän tiedot päivämäärien tarkistusta
+    ...    varten. Tehtävällä ei ole omaa tilakenttää, vaan sarake on sen tila.
+    [Arguments]    ${tehtava_id}    ${projekti_id}    ${sarake}
+    ${odotettu}=    Hae Sarakkeen Tunniste    ${projekti_id}    ${sarake}
+    ${vastaus}=    Tee Kirjautunut Pyynto    GET    /tasks/${tehtava_id}
+    Should Be Equal As Integers    ${vastaus.status_code}    200
+    Should Be Equal    ${vastaus.json()}[columnId]    ${odotettu}
+    ...    msg=Tehtävä ei ole sarakkeessa ${sarake}
+    RETURN    ${vastaus.json()}
+
+Poista Projekti Tehtavineen
+    [Documentation]    Poistaa projektin tehtävät ja sen jälkeen projektin, jolloin myös
+    ...    projektin sarakkeet poistuvat. Tehtävät poimitaan projektin tunnisteen
+    ...    perusteella koko tehtävälistasta. Tehtävän poisto poistaa myös sen
+    ...    aikakirjaukset. Virheet ohitetaan, koska tätä käytetään siivouksessa.
+    [Arguments]    ${projekti_id}
+    ${tehtavat}=    Tee Kirjautunut Pyynto    GET    /tasks
+    IF    ${tehtavat.status_code} == 200
+        ${tunnisteet}=    Evaluate
+        ...    [t['_id'] for t in $tehtavat.json() if str(t.get('projectId') or '') == str($projekti_id)]
+        FOR    ${tehtava_id}    IN    @{tunnisteet}
+            Run Keyword And Ignore Error    Tee Kirjautunut Pyynto    DELETE    /tasks/${tehtava_id}
+        END
+    END
+    Run Keyword And Ignore Error    Tee Kirjautunut Pyynto    DELETE    /projects/${projekti_id}

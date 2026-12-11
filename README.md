@@ -2,7 +2,7 @@
 
 Tämä testipaketti testaa Kreniter Mind -sovellusta automaattisesti. Testit käyttävät sovellusta selaimessa kuten oikea käyttäjä ja lähettävät pyyntöjä suoraan backendin rajapintaan. Jokaisen testin TC-numero vastaa testaussuunnitelman testitapausta.
 
-Testipaketissa on 13 testijoukkoa ja 172 testiä. Normaaliajossa ajetaan 171 testiä, ja pyyntörajatesti (TC03-018) ajetaan erikseen.
+Testipaketissa on 14 testijoukkoa ja 201 testiä. Normaaliajossa ajetaan 200 testiä, ja pyyntörajatesti (TC03-018) ajetaan erikseen.
 
 ## Testijoukot
 
@@ -10,17 +10,18 @@ Testipaketissa on 13 testijoukkoa ja 172 testiä. Normaaliajossa ajetaan 171 tes
 |---|---|---|---|
 | 01_kirjautuminen | Rekisteröinti, kirjautuminen, istunto, profiilin muokkaus, salasanan vaihto ja tilin poisto | TC01-001–009 | 9 |
 | 02_paasynhallinta_api | Jokainen suojattu reitti vaatii kirjautumisen, väärennetty tunniste hylätään, webhookin väärennetty allekirjoitus hylätään | TC02-001–004, TC12-003 | 5 |
-| 03_kayttajaeristys_api | Käyttäjä ei pääse toisen käyttäjän tietoihin, massasijoitus, poistetun käyttäjän tunniste | TC02-005–016 | 12 |
-| 04_injektiot_validointi_api | NoSQL-injektiot, XSS, prototyyppisaastutus, syötteiden validointi, CORS, virheilmoitukset, pyyntöraja | TC03-001–013, TC03-015–018, TC05-003, TC09-005–006 | 20 |
-| 05_projektit | Projektien luonti, muokkaus, poisto ja kokonaisaika | TC04-001–009, TC04-012 | 10 |
-| 06_tehtavat | Tehtävät, alatehtävät, tilan vaihto valikosta ja raahaamalla, tilan ja päivämäärien yhtenäisyys, No project -valinta | TC05-001–002, TC05-004–011, TC05-014–017 | 14 |
+| 03_kayttajaeristys_api | Käyttäjä ei pääse toisen käyttäjän tietoihin tai tehtävätaulun sarakkeisiin, massasijoitus, poistetun käyttäjän tunniste, projektiton taulu | TC02-005–016, TC02-018–019, TC05-035 | 15 |
+| 04_injektiot_validointi_api | NoSQL-injektiot, XSS (myös sarakkeen nimessä), sarakkeiden validointi, prototyyppisaastutus, syötteiden validointi, CORS, virheilmoitukset, pyyntöraja | TC03-001–013, TC03-015–018, TC03-021–022, TC05-003, TC09-005–006 | 22 |
+| 05_projektit | Projektien luonti, muokkaus, poisto, kokonaisaika ja sarakevalinnat | TC04-001–009, TC04-012–015 | 13 |
+| 06_tehtavat | Tehtävät, alatehtävät, tilan (sarakkeen) vaihto valikosta ja raahaamalla, tilan ja päivämäärien yhtenäisyys, No project -valinta | TC05-001–002, TC05-004–011, TC05-014–017 | 14 |
 | 07_ajanseuranta | Ajastin, aikakirjaukset, Time-sivu ja sen projektivalinta | TC06-001–012, TC06-015–016 | 14 |
 | 08_muistiinpanot | Muistiinpanot ja prioriteetit | TC07-001–007 | 7 |
 | 09_tiedostot | Tiedostot, kansiot, esikatselu, editori, lataus ja siirto | TC08-001–015, TC08-021–023 | 18 |
-| 10_kalenteri | Kalenteri, kalenteriwidget, Timeline-sivu ja -widget | TC09-001–004, TC09-007–016, TC09-018–019 | 16 |
-| 11_dashboard_raportit | Dashboardin widgetit ja raportit | TC10-001–006, TC10-009–025 | 23 |
-| 12_ai_assistentti | AI Assistantin rajat, vahvistukset, eristys ja käyttöliittymä | TC11-001–011, TC11-017–020 | 15 |
+| 10_kalenteri | Kalenteri, kalenteriwidget, Timeline-sivu ja -widget | TC09-001–004, TC09-007–016, TC09-018–020 | 17 |
+| 11_dashboard_raportit | Dashboardin widgetit ja raportit | TC10-001–006, TC10-009–027 | 25 |
+| 12_ai_assistentti | AI Assistantin rajat, vahvistukset, eristys ja käyttöliittymä | TC11-001–011, TC11-017–021 | 16 |
 | 13_saavutettavuus | Saavutettavuus, responsiivisuus, näppäimistö ja mobiilivalikko | TC13-001–007, TC13-013, TC13-015 | 9 |
+| 14_tehtavataulu | Muokattavan tehtävätaulun sarakkeet: oletussarakkeet, omat sarakkeet, tyhjä taulu, lisäys, muokkaus, poisto, järjestys ja sarakkeen status | TC05-018–034 | 17 |
 
 Testitapaukset, jotka tehdään käsin tai muilla työkaluilla, ovat testaussuunnitelmassa ja Excel-taulukossa.
 
@@ -34,7 +35,7 @@ kreniter-mind-tests/
     tests/
         01_kirjautuminen.robot
         ...
-        13_saavutettavuus.robot
+        14_tehtavataulu.robot
     .env                  omat asetukset ja tunnukset (ei Gitissä)
     .env.example          mallipohja .env-tiedostolle
     README.md
@@ -142,7 +143,7 @@ Seuraava ajo kirjoittaa tiedostojen päälle. Kun testi löytää virheen, talle
 
 Jos testi kaatuu kesken, raporttiin tulee varoitus siitä, mitä jäi poistamatta. Poista jäänteet silloin käsin:
 - testikäyttäjät (`robotti+clerk_test_...`) Clerkin hallintapaneelista
-- "Robot ..."-alkuiset projektit, muistiinpanot, kalenterimerkinnät ja AI-keskustelut sovelluksesta
+- "Robot ..."-alkuiset projektit (niiden sarakkeet poistuvat projektin mukana), muistiinpanot, kalenterimerkinnät ja AI-keskustelut sovelluksesta
 
 ## Yleisimmät ongelmat
 

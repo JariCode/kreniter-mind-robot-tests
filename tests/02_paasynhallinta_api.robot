@@ -41,6 +41,13 @@ Suojatut reitit vaativat kirjautumisen
     GET       /tasks/${OLEMATON_ID}/delete-preview
     PATCH     /tasks/${OLEMATON_ID}
     DELETE    /tasks/${OLEMATON_ID}
+    # Tehtävätaulun sarakkeet
+    GET       /board-columns
+    POST      /board-columns
+    POST      /board-columns/defaults
+    PUT       /board-columns/order
+    PATCH     /board-columns/${OLEMATON_ID}
+    DELETE    /board-columns/${OLEMATON_ID}
     # Muistiinpanot
     GET       /notes
     POST      /notes
@@ -111,6 +118,7 @@ Väärennetty tunniste hylätään
     [Template]    Reitti Vastaa 401 Vaarennetylla Tunnisteella
     GET    /projects
     GET    /tasks
+    GET    /board-columns
     GET    /notes
     GET    /time-entries
     GET    /active-timer

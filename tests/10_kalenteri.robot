@@ -8,8 +8,10 @@ Documentation    Testijoukko 10: Kalenteri ja aikajana.
 ...    riipu ajopäivästä. Jokaisella testillä on oma päivänsä, jotta merkinnät eivät
 ...    piiloudu "+N more" -tekstin taakse. Dashboardin alkuperäinen asettelu
 ...    palautetaan testien jälkeen.
-...    Kattaa testitapaukset TC09-001 - TC09-004, TC09-007 - TC09-016, TC09-018 ja
-...    TC09-019.
+...    Tehtävän tila on sen sarake, ja testiprojektit luodaan oletussarakkeilla To Do,
+...    Doing ja Done.
+...    Kattaa testitapaukset TC09-001 - TC09-004, TC09-007 - TC09-016 ja
+...    TC09-018 - TC09-020.
 ...    Esivaatimus: .env-tiedoston testitili on luotu sovellukseen.
 Resource    ../resources/yhteiset.robot
 Suite Setup    Valmistele Kalenteritestit
@@ -168,12 +170,12 @@ Merkintälomake sulkeutuu Escapella
     Get Element Count    ${MERKINTA}:text-is("${otsikko}")    ==    0
 
 Tehtävän alku- ja valmistumispäivä näkyvät kalenterissa
-    [Documentation]    TC09-013. Odotettu tulos: valmiin tehtävän alkupäivä näkyy
+    [Documentation]    TC09-013. Odotettu tulos: Done-sarakkeessa olevan tehtävän alkupäivä näkyy
     ...    kalenterissa merkillä "Start:" ja valmistumispäivä merkillä "Completed:", joka
     ...    on korostettu valmistumisen tyylillä.
     [Tags]    selain
     ${otsikko}=    Set Variable    ${ETULIITE} valmis tehtävä
-    Luo Tehtava Rajapinnalla    ${otsikko}    status=completed    startDate=2026-06-22
+    Luo Tehtava Rajapinnalla    ${otsikko}    sarake=Done    startDate=2026-06-22
     ...    completedDate=2026-06-24
     Reload
     Mene Kalenteriin
@@ -230,12 +232,13 @@ Timeline-sivu näyttää päivämäärälliset tehtävät
 
 Timeline-widget näyttää käynnissä olevat ja uusimmat tehtävät
     [Documentation]    TC09-016. Odotettu tulos: Timeline-widget näyttää enintään seitsemän
-    ...    tehtävää. Käynnissä oleva tehtävä näkyy aina, vaikka sen päivämäärä olisi
+    ...    tehtävää. Käynnissä oleva tehtävä (Doing-sarake, In progress -status) näkyy
+    ...    aina, vaikka sen päivämäärä olisi
     ...    vanhin, ja muista näytetään uusimmat. Kaksi vanhinta muuta tehtävää jää pois.
     [Tags]    selain
-    ${projekti_id}=    Luo Projekti Rajapinnalla    ${ETULIITE} widgetprojekti
+    ${projekti_id}=    Luo Projekti Oletussarakkeilla    ${ETULIITE} widgetprojekti
     ${kaynnissa}=    Set Variable    ${ETULIITE} käynnissä
-    Luo Tehtava Rajapinnalla    ${kaynnissa}    projectId=${projekti_id}    status=in-progress
+    Luo Tehtava Rajapinnalla    ${kaynnissa}    projectId=${projekti_id}    sarake=Doing
     ...    dueDate=2026-07-01
     FOR    ${i}    IN RANGE    1    9
         ${paiva}=    Evaluate    f"2026-07-{${i} + 10:02d}"
@@ -263,7 +266,7 @@ Timeline-sivun tooltip näyttää tehtävän tiedot
     ...    kirjattu aika 5 min).
     [Tags]    selain
     ${otsikko}=    Set Variable    ${ETULIITE} tooltiptehtävä
-    ${tehtava_id}=    Luo Tehtava Rajapinnalla    ${otsikko}    status=completed
+    ${tehtava_id}=    Luo Tehtava Rajapinnalla    ${otsikko}    sarake=Done
     ...    startDate=2026-06-01    dueDate=2026-06-05    completedDate=2026-06-04
     ...    estimatedMinutes=${30}
     Kirjaa Aikaa Rajapinnalla    ${PROJEKTI_ID}    ${tehtava_id}
@@ -289,11 +292,37 @@ Timeline-sivun projektivalinta säilyy sivun päivityksen yli
     Wait For Elements State    h1 >> text="Timeline"    visible    timeout=10s
     Get Selected Options    id=timeline-project    value    ==    ${PROJEKTI_ID}
 
+Kalenterin ja Timelinen tooltip näyttävät tehtävän sarakkeen
+    [Documentation]    TC09-020. Odotettu tulos: kun Doing-sarakkeessa olevan tehtävän
+    ...    kalenterimerkin päälle viedään hiiri, tooltip näyttää tehtävän tilana sarakkeen
+    ...    nimen Doing. Timeline-sivulla saman tehtävän palkin tooltip näyttää tilana
+    ...    sarakkeen nimen Doing.
+    [Tags]    selain
+    ${otsikko}=    Set Variable    ${ETULIITE} saraketehtävä
+    Luo Tehtava Rajapinnalla    ${otsikko}    sarake=Doing    startDate=2026-06-26
+    ...    dueDate=2026-06-29
+    Reload
+    Mene Kalenteriin
+    Siirry Testikuukauteen
+    ${merkki}=    Set Variable    .calendar-task-marker:has-text("${otsikko}") >> nth=0
+    Wait For Elements State    ${merkki}    visible    timeout=10s
+    Hover    ${merkki}
+    Wait For Elements State    .calendar-tooltip    visible    timeout=5s
+    Get Text    .calendar-tooltip .calendar-tooltip-status    contains    Doing
+    Mene Timelineen
+    ${palkki}=    Set Variable
+    ...    .timeline-row:has(.timeline-task-title:text-is("${otsikko}")) >> .timeline-task-bar
+    Wait For Elements State    ${palkki}    visible    timeout=10s
+    Hover    ${palkki}
+    Wait For Elements State    .timeline-tooltip    visible    timeout=5s
+    Get Text    .timeline-tooltip .timeline-status-label    contains    Doing
+
 
 *** Keywords ***
 Valmistele Kalenteritestit
     [Documentation]    Kirjautuu testitunnuksella, tallentaa dashboardin alkuperäisen
-    ...    asettelun, luo ajolle satunnaisen etuliitteen ja testiprojektin.
+    ...    asettelun, luo ajolle satunnaisen etuliitteen ja testiprojektin
+    ...    oletussarakkeilla.
     Avaa Selain
     Avaa Uusi Istunto
     Kirjaudu Sisaan
@@ -301,7 +330,7 @@ Valmistele Kalenteritestit
     Set Suite Variable    ${ALKUPERAINEN_ASETTELU}    ${asettelu.json()}
     ${tunniste}=    Generate Random String    6    [LOWER][NUMBERS]
     Set Suite Variable    ${ETULIITE}    Robot ${tunniste}
-    ${projekti_id}=    Luo Projekti Rajapinnalla    ${ETULIITE} kalenteriprojekti
+    ${projekti_id}=    Luo Projekti Oletussarakkeilla    ${ETULIITE} kalenteriprojekti
     Set Suite Variable    ${PROJEKTI_ID}    ${projekti_id}
     Set Suite Variable    ${NAKYMA}    .calendar-view-switcher-button
     Set Suite Variable    ${MERKINTA}    .calendar-event-pill
@@ -360,14 +389,6 @@ Avaa Kuukausivalitsin
     Click    .calendar-period-label
     Wait For Elements State    .calendar-month-year-picker    visible    timeout=5s
 
-Luo Projekti Rajapinnalla
-    [Documentation]    Luo projektin rajapinnan kautta ja palauttaa sen tunnisteen.
-    [Arguments]    ${nimi}
-    ${runko}=    Create Dictionary    name=${nimi}
-    ${vastaus}=    Tee Kirjautunut Pyynto    POST    /projects    ${runko}
-    Should Be Equal As Integers    ${vastaus.status_code}    201
-    RETURN    ${vastaus.json()}[_id]
-
 Luo Merkinta Rajapinnalla
     [Documentation]    Luo koko päivän merkinnän annetulle päivälle rajapinnan kautta
     ...    testin esivalmisteluksi.
@@ -375,16 +396,6 @@ Luo Merkinta Rajapinnalla
     ${runko}=    Create Dictionary    title=${otsikko}    date=${paiva}    allDay=${True}
     ${vastaus}=    Tee Kirjautunut Pyynto    POST    /calendar-events    ${runko}
     Should Be Equal As Integers    ${vastaus.status_code}    201
-
-Luo Tehtava Rajapinnalla
-    [Documentation]    Luo tehtävän rajapinnan kautta. Projektiksi tulee testiprojekti,
-    ...    ellei toista anneta.
-    [Arguments]    ${otsikko}    &{lisakentat}
-    ${runko}=    Create Dictionary    title=${otsikko}    projectId=${PROJEKTI_ID}
-    Set To Dictionary    ${runko}    &{lisakentat}
-    ${vastaus}=    Tee Kirjautunut Pyynto    POST    /tasks    ${runko}
-    Should Be Equal As Integers    ${vastaus.status_code}    201
-    RETURN    ${vastaus.json()}[_id]
 
 Poista Ajon Merkinnat Aikavalilta
     [Documentation]    Poistaa annetulta aikaväliltä tämän ajon kalenterimerkinnät

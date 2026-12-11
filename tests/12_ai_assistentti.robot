@@ -7,7 +7,7 @@ Documentation    Testijoukko 12: AI Assistant.
 ...    joten ne eivät maksa mitään.
 ...    Tagilla ai merkityt testit tekevät oikean AI-kutsun ja maksavat. Ne jätetään
 ...    normaalisti pois: python -m robot --exclude ai tests
-...    Kattaa testitapaukset TC11-001 - TC11-011 ja TC11-017 - TC11-020.
+...    Kattaa testitapaukset TC11-001 - TC11-011 ja TC11-017 - TC11-021.
 ...    Esivaatimus: .env-tiedoston testitili (käyttäjä A) on luotu sovellukseen.
 Resource    ../resources/yhteiset.robot
 Suite Setup    Valmistele AI-testit
@@ -206,10 +206,7 @@ AI:n ajastin- ja kalenteritoiminnot toimivat vahvistuksen kautta
     Vaihda Kayttajaan    A
     Run Keyword And Ignore Error    Tee Kirjautunut Pyynto    DELETE    /active-timer
     ${tehtava}=    Set Variable    ${ETULIITE} AI-ajastintehtävä
-    ${runko}=    Create Dictionary    title=${tehtava}    projectId=${PROJEKTI_ID}
-    ${luonti}=    Tee Kirjautunut Pyynto    POST    /tasks    ${runko}
-    Should Be Equal As Integers    ${luonti.status_code}    201
-    ${tehtava_id}=    Set Variable    ${luonti.json()}[_id]
+    ${tehtava_id}=    Luo Tehtava Rajapinnalla    ${tehtava}
     ${pyynto}=    Catenate
     ...    Käynnistä ajastin tehtävälle "${tehtava}" projektissa "${PROJEKTIN_NIMI}".
     ...    Kaikki tiedot ovat tässä, joten ehdota ajastimen käynnistystä suoraan.
@@ -290,11 +287,33 @@ Vahvistuskortin Confirm ja Cancel käyttöliittymässä
     Should Contain    ${tehtavat.text}    ${vahvistettava}
     Should Not Contain    ${tehtavat.text}    ${peruttava}
 
+AI:n sarakkeen luonti tehdään vasta vahvistuksesta
+    [Documentation]    TC11-021. Maksullinen. Odotettu tulos: kun AI:ta pyydetään lisäämään
+    ...    testiprojektin tehtävätaululle sarake, sitä ei luoda ennen vahvistusta.
+    ...    Vahvistuksen jälkeen sarake on projektin taululla annetulla nimellä.
+    [Tags]    ai
+    Vaihda Kayttajaan    A
+    ${sarake}=    Set Variable    ${ETULIITE} tarkastus
+    ${pyynto}=    Catenate
+    ...    Lisää projektin "${PROJEKTIN_NIMI}" tehtävätaululle uusi sarake nimeltä
+    ...    "${sarake}" In progress -statukseen. Väri saa olla oletus.
+    ...    Kaikki tiedot ovat tässä, joten ehdota sarakkeen luontia suoraan.
+    ${toiminto_id}=    Pyyda AI:lta Toiminto    ${pyynto}
+    ...    Kyllä, lisää sarake näillä tiedoilla.
+    ${sarakkeet}=    Hae Taulun Sarakkeet    ${PROJEKTI_ID}
+    ${nimet}=    Evaluate    [s['name'] for s in $sarakkeet]
+    Should Not Contain    ${nimet}    ${sarake}    msg=Sarake luotiin ilman vahvistusta
+    ${vastaus}=    Tee Kirjautunut Pyynto    POST    /ai/actions/${toiminto_id}/confirm
+    Should Be Equal As Integers    ${vastaus.status_code}    200
+    ${sarakkeet}=    Hae Taulun Sarakkeet    ${PROJEKTI_ID}
+    ${nimet}=    Evaluate    [s['name'] for s in $sarakkeet]
+    Should Contain    ${nimet}    ${sarake}
+
 
 *** Keywords ***
 Valmistele AI-testit
     [Documentation]    Kirjaa käyttäjän A sisään, tallentaa hänen nykyiset keskustelunsa
-    ...    siivousta varten, luo testiprojektin ja AI-keskustelun ja rekisteröi
+    ...    siivousta varten, luo testiprojektin (oletussarakkeet) ja AI-keskustelun ja rekisteröi
     ...    käyttäjän B toiseen selainistuntoon. Käyttäjälle B luodaan projekti, jonka
     ...    nimeä AI ei saa paljastaa käyttäjälle A. Keskustelun luonti ei tee
     ...    OpenAI-kutsua.
@@ -308,10 +327,8 @@ Valmistele AI-testit
     ${tunnisteet}=    Keskustelujen Tunnisteet
     Set Suite Variable    ${ALKUPERAISET_KESKUSTELUT}    ${tunnisteet}
     Set Suite Variable    ${PROJEKTIN_NIMI}    ${ETULIITE} AI-projekti
-    ${runko}=    Create Dictionary    name=${PROJEKTIN_NIMI}
-    ${projekti}=    Tee Kirjautunut Pyynto    POST    /projects    ${runko}
-    Should Be Equal As Integers    ${projekti.status_code}    201
-    Set Suite Variable    ${PROJEKTI_ID}    ${projekti.json()}[_id]
+    ${projekti_id}=    Luo Projekti Oletussarakkeilla    ${PROJEKTIN_NIMI}
+    Set Suite Variable    ${PROJEKTI_ID}    ${projekti_id}
     ${runko}=    Create Dictionary    projectId=${PROJEKTI_ID}
     ${keskustelu}=    Tee Kirjautunut Pyynto    POST    /ai/conversations    ${runko}
     Should Be Equal As Integers    ${keskustelu.status_code}    201
@@ -412,7 +429,7 @@ Tehtavapyynnon Teksti
     [Arguments]    ${otsikko}
     ${pyynto}=    Catenate
     ...    Luo projektiin "${PROJEKTIN_NIMI}" uusi tehtävä.
-    ...    Otsikko: "${otsikko}". Tila: To do. Prioriteetti: medium.
+    ...    Otsikko: "${otsikko}". Tila: sarake To Do. Prioriteetti: medium.
     ...    Ei kuvausta, ei päätehtävää, ei aloitus- eikä eräpäivää, ei aika-arviota.
     ...    Kaikki tiedot ovat tässä, joten ehdota tehtävän luontia suoraan.
     RETURN    ${pyynto}

@@ -7,7 +7,9 @@ Documentation    Testijoukko 11: Dashboard ja raportit.
 ...    palautetaan testien jälkeen.
 ...    Raporttiprojektin kokonaisaika on 50 min (arvioitu aika 45 min ja kirjattu
 ...    aika 5 min).
-...    Kattaa testitapaukset TC10-001 - TC10-006 ja TC10-009 - TC10-025.
+...    Tehtävän tila on sen sarake. Raporttiprojekti luodaan oletussarakkeilla To Do,
+...    Doing ja Done, ja Task overview näyttää määrät sarakkeittain.
+...    Kattaa testitapaukset TC10-001 - TC10-006 ja TC10-009 - TC10-027.
 ...    TC10-025 tekee oikean AI-kutsun ja on merkitty tagilla ai.
 ...    Esivaatimus: .env-tiedoston testitili on luotu sovellukseen.
 Resource    ../resources/yhteiset.robot
@@ -122,18 +124,22 @@ Raportin yhteenvetokortit vastaavat projektin tietoja
     Get Text    ${KORTTI.format("Notes")}    ==    1
 
 Task overview näyttää tilat, arvioidun ajan ja eräpäivän
-    [Documentation]    TC10-012. Odotettu tulos: tilakohtaiset määrät ovat To do 1,
-    ...    In progress 0 ja Completed 1. Tehtävän A rivillä näkyy arvioitu aika 30 min
-    ...    ja eräpäivä 20.6.2026, tehtävän B rivillä arvioitu aika 15 min.
+    [Documentation]    TC10-012. Odotettu tulos: sarakekohtaiset määrät ovat To Do 1,
+    ...    Doing 0 ja Done 1. Tehtävän A rivillä näkyy tilana sarakkeen nimi To Do,
+    ...    arvioitu aika 30 min ja eräpäivä 20.6.2026, tehtävän B rivillä tila Done ja
+    ...    arvioitu aika 15 min.
     [Tags]    selain
     Avaa Raportti    ${PROJEKTI_ID}
-    Get Text    ${TILA.format("To do")}    ==    1
-    Get Text    ${TILA.format("In progress")}    ==    0
-    Get Text    ${TILA.format("Completed")}    ==    1
+    Get Text    ${TILA.format("To Do")}    ==    1
+    Get Text    ${TILA.format("Doing")}    ==    0
+    Get Text    ${TILA.format("Done")}    ==    1
     ${rivi_a}=    Set Variable    .reports-task-row:has-text("${TEHTAVA_A}")
+    ${rivi_b}=    Set Variable    .reports-task-row:has-text("${TEHTAVA_B}")
+    Get Text    ${rivi_a} >> .reports-task-status    ==    To Do
     Get Text    ${rivi_a}    contains    30 min
     Get Text    ${rivi_a}    contains    20.6.2026
-    Get Text    .reports-task-row:has-text("${TEHTAVA_B}")    contains    15 min
+    Get Text    ${rivi_b} >> .reports-task-status    ==    Done
+    Get Text    ${rivi_b}    contains    15 min
 
 Tracked time -osio näyttää kirjaukset päivittäin
     [Documentation]    TC10-013. Odotettu tulos: Tracked time -osiossa on tämän päivän
@@ -201,12 +207,16 @@ Projects-widget näyttää aktiivisten projektien määrän
 
 Tasks-widget näyttää keskeneräisten tehtävien määrän
     [Documentation]    TC10-019. Odotettu tulos: Tasks-widgetin luku vastaa käyttäjän
-    ...    keskeneräisten tehtävien määrää. Luku lasketaan rajapinnasta, koska
-    ...    testitilillä voi olla muitakin tehtäviä.
+    ...    keskeneräisten tehtävien määrää eli tehtäviä, joiden sarake ei ole
+    ...    Completed-statuksessa. Luku lasketaan rajapinnasta (tehtävien columnId ja
+    ...    sarakkeiden statukset), koska testitilillä voi olla muitakin tehtäviä.
     [Tags]    selain
     ${tehtavat}=    Tee Kirjautunut Pyynto    GET    /tasks
+    ${sarakkeet}=    Tee Kirjautunut Pyynto    GET    /board-columns
+    ${valmiit}=    Evaluate
+    ...    [s['_id'] for s in $sarakkeet.json() if s['category'] == 'completed']
     ${odotettu}=    Evaluate
-    ...    str(len([t for t in $tehtavat.json() if t.get('status') != 'completed']))
+    ...    str(len([t for t in $tehtavat.json() if t.get('columnId') not in $valmiit]))
     Varmista Widget Dashboardilla    Tasks
     Get Text    ${WIDGET.format("Tasks")} >> .dashboard-task-count strong    ==    ${odotettu}
 
@@ -218,8 +228,7 @@ Tracked time -widgetin ajastinpainikkeet toimivat
     ...    raporttiprojektin ajat eivät muutu.
     [Tags]    selain
     Run Keyword And Ignore Error    Tee Kirjautunut Pyynto    DELETE    /active-timer
-    ${tehtava_id}=    Luo Rajapinnalla    /tasks    title=${ETULIITE} ajastintehtävä
-    ...    projectId=${PROJEKTI_ID}
+    ${tehtava_id}=    Luo Tehtava Rajapinnalla    ${ETULIITE} ajastintehtävä
     Set Test Variable    ${AJASTINTEHTAVA_ID}    ${tehtava_id}
     ${nyt}=    Evaluate    int(time.time() * 1000)    modules=time
     ${runko}=    Create Dictionary    taskId=${tehtava_id}    projectId=${PROJEKTI_ID}    now=${nyt}
@@ -300,13 +309,66 @@ AI-widgetin pikakeskusteluun tulee vastaus
     Wait For Elements State    ${widget} >> .ai-chat-message-user    visible    timeout=10s
     Wait For Elements State    ${widget} >> .ai-chat-message-assistant    visible    timeout=60s
 
+Raportti ilman sarakkeita näyttää ilmoituksen
+    [Documentation]    TC10-026. Odotettu tulos: kun projektilla ei ole tehtävätaulun
+    ...    sarakkeita, Reportsin Task overview -osio näyttää ilmoituksen "This project has
+    ...    no board columns." eikä yhtään sarakkeen määrää.
+    [Tags]    selain
+    ${tyhja}=    Create List
+    ${runko}=    Create Dictionary    name=${ETULIITE} sarakkeeton projekti    columns=${tyhja}
+    ${vastaus}=    Tee Kirjautunut Pyynto    POST    /projects    ${runko}
+    Should Be Equal As Integers    ${vastaus.status_code}    201
+    Set Test Variable    ${TESTIN_PROJEKTI_ID}    ${vastaus.json()}[_id]
+    Reload
+    Avaa Raportti    ${TESTIN_PROJEKTI_ID}
+    Wait For Elements State    .reports-empty-row >> text="This project has no board columns."
+    ...    visible    timeout=10s
+    Get Element Count    .reports-status-item    ==    0
+    [Teardown]    Poista Testin Projekti
+
+Task overview näyttää omat sarakkeet taulun järjestyksessä
+    [Documentation]    TC10-027. Odotettu tulos: projektin omat sarakkeet Backlog, Työn alla,
+    ...    Tarkastus ja Valmis näkyvät Task overview -osiossa taulun järjestyksessä, ja
+    ...    jokaisen sarakkeen määrä vastaa sen tehtäviä (Backlog 0, Työn alla 0,
+    ...    Tarkastus 2, Valmis 1). Tehtävärivin tilana näkyy sarakkeen nimi.
+    [Tags]    selain
+    ${sarakkeet}=    Evaluate
+    ...    [{"name": "Backlog", "category": "todo"}, {"name": "Työn alla", "category": "in-progress"}, {"name": "Tarkastus", "category": "in-progress"}, {"name": "Valmis", "category": "completed"}]
+    ${runko}=    Create Dictionary    name=${ETULIITE} omien sarakkeiden projekti
+    ...    columns=${sarakkeet}
+    ${vastaus}=    Tee Kirjautunut Pyynto    POST    /projects    ${runko}
+    Should Be Equal As Integers    ${vastaus.status_code}    201
+    ${projekti_id}=    Set Variable    ${vastaus.json()}[_id]
+    Set Test Variable    ${TESTIN_PROJEKTI_ID}    ${projekti_id}
+    ${tarkastettava}=    Set Variable    ${ETULIITE} tarkastettava
+    Luo Tehtava Rajapinnalla    ${tarkastettava}    projectId=${projekti_id}    sarake=Tarkastus
+    Luo Tehtava Rajapinnalla    ${ETULIITE} toinen tarkastettava    projectId=${projekti_id}
+    ...    sarake=Tarkastus
+    Luo Tehtava Rajapinnalla    ${ETULIITE} valmis    projectId=${projekti_id}    sarake=Valmis
+    Reload
+    Avaa Raportti    ${projekti_id}
+    Wait For Elements State    ${TILA.format("Tarkastus")}    visible    timeout=10s
+    ${nimet}=    Evaluate JavaScript    ${None}
+    ...    () => [...document.querySelectorAll('.reports-status-item .reports-status-name')].map(n => n.textContent.trim())
+    Should Be Equal    ${nimet}    ${{['Backlog', 'Työn alla', 'Tarkastus', 'Valmis']}}
+    Get Text    ${TILA.format("Backlog")}    ==    0
+    Get Text    ${TILA.format("Työn alla")}    ==    0
+    Get Text    ${TILA.format("Tarkastus")}    ==    2
+    Get Text    ${TILA.format("Valmis")}    ==    1
+    ${sarake_id}=    Hae Sarakkeen Tunniste    ${projekti_id}    Tarkastus
+    Get Attribute    .reports-status-item[data-column-id="${sarake_id}"]    data-column-category
+    ...    ==    in-progress
+    Get Text    .reports-task-row:has-text("${tarkastettava}") >> .reports-task-status    ==    Tarkastus
+    [Teardown]    Poista Testin Projekti
+
 
 *** Keywords ***
 Valmistele Dashboardtestit
     [Documentation]    Kirjautuu testitunnuksella, tallentaa dashboardin alkuperäisen
-    ...    asettelun ja luo raporttitesteille kaksi projektia: raporttiprojektin, jossa
-    ...    on kaksi tehtävää (arviot 30 ja 15 min), 5 minuutin kirjaus ja muistiinpano,
-    ...    sekä tyhjän projektin.
+    ...    asettelun ja luo raporttitesteille kaksi projektia oletussarakkeilla:
+    ...    raporttiprojektin, jossa on kaksi tehtävää (A To Do -sarakkeessa arviolla
+    ...    30 min, B Done-sarakkeessa arviolla 15 min), 5 minuutin kirjaus ja
+    ...    muistiinpano, sekä tyhjän projektin.
     Avaa Selain
     Avaa Uusi Istunto
     Kirjaudu Sisaan
@@ -321,17 +383,19 @@ Valmistele Dashboardtestit
     Set Suite Variable    ${TEHTAVA_B}    ${ETULIITE} tehtävä B
     Set Suite Variable    ${MUISTIINPANO}    ${ETULIITE} raportin muistiinpano
     Set Suite Variable    ${KORTTI}    .reports-summary-card:has(span:text-is("{}")) >> strong
-    Set Suite Variable    ${TILA}    .reports-status-item:has(span:text-is("{}")) >> strong
-    ${id}=    Luo Rajapinnalla    /projects    name=${PROJEKTIN_NIMI}
+    Set Suite Variable    ${TILA}    .reports-status-item:has(.reports-status-name:text-is("{}")) >> strong
+    ${id}=    Luo Projekti Oletussarakkeilla    ${PROJEKTIN_NIMI}
     Set Suite Variable    ${PROJEKTI_ID}    ${id}
-    ${id}=    Luo Rajapinnalla    /projects    name=${TYHJAN_NIMI}
+    ${id}=    Luo Projekti Oletussarakkeilla    ${TYHJAN_NIMI}
     Set Suite Variable    ${TYHJA_PROJEKTI_ID}    ${id}
-    ${id}=    Luo Rajapinnalla    /tasks    title=${TEHTAVA_A}    projectId=${PROJEKTI_ID}
-    ...    estimatedMinutes=${30}    startDate=2026-06-01    dueDate=2026-06-20
+    ${id}=    Luo Tehtava Rajapinnalla    ${TEHTAVA_A}    estimatedMinutes=${30}
+    ...    startDate=2026-06-01    dueDate=2026-06-20
     Set Suite Variable    ${TEHTAVA_A_ID}    ${id}
-    Luo Rajapinnalla    /tasks    title=${TEHTAVA_B}    projectId=${PROJEKTI_ID}
-    ...    estimatedMinutes=${15}    status=completed    completedDate=2026-06-10
-    Luo Rajapinnalla    /notes    title=${MUISTIINPANO}    projectId=${PROJEKTI_ID}
+    Luo Tehtava Rajapinnalla    ${TEHTAVA_B}    sarake=Done    estimatedMinutes=${15}
+    ...    completedDate=2026-06-10
+    ${runko}=    Create Dictionary    title=${MUISTIINPANO}    projectId=${PROJEKTI_ID}
+    ${muistiinpano}=    Tee Kirjautunut Pyynto    POST    /notes    ${runko}
+    Should Be Equal As Integers    ${muistiinpano.status_code}    201
     Kirjaa Aikaa Rajapinnalla    ${PROJEKTI_ID}    ${TEHTAVA_A_ID}
 
 Valmistele Dashboardtesti
@@ -340,12 +404,11 @@ Valmistele Dashboardtesti
     Reload
     Mene Dashboardille
 
-Luo Rajapinnalla
-    [Documentation]    Luo tiedon annettuun rajapinnan polkuun ja palauttaa sen tunnisteen.
-    [Arguments]    ${polku}    &{kentat}
-    ${vastaus}=    Tee Kirjautunut Pyynto    POST    ${polku}    ${kentat}
-    Should Be Equal As Integers    ${vastaus.status_code}    201
-    RETURN    ${vastaus.json()}[_id]
+Poista Testin Projekti
+    [Documentation]    Teardown testeille TC10-026 ja TC10-027: poistaa testin oman
+    ...    projektin tehtävineen, jotta muiden testien projektimäärät eivät muutu.
+    ${projekti_id}=    Get Variable Value    ${TESTIN_PROJEKTI_ID}    ${None}
+    IF    $projekti_id    Poista Projekti Tehtavineen    ${projekti_id}
 
 Poista Ajastintehtava
     [Documentation]    Teardown testille TC10-020: poistaa mahdollisen käynnissä olevan

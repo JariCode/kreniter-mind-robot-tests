@@ -4,7 +4,10 @@ Documentation    Testijoukko 4: Injektiot, XSS ja syötteiden validointi.
 ...    tyyppisekaannuksen, virheelliset tunnisteet ja virheelliset syötteet, että
 ...    XSS-syötteet näytetään tekstinä kaikissa näkymissä, ja että virheilmoitukset,
 ...    tiedostonimet ja CORS-asetukset eivät avaa hyökkäysreittejä.
-...    Kattaa testitapaukset TC03-001 - TC03-013 ja TC03-015 - TC03-018 sekä
+...    Lisäksi testataan tehtävätaulun sarakkeiden syötteiden validointi ja
+...    XSS-syöte sarakkeen nimessä.
+...    Kattaa testitapaukset TC03-001 - TC03-013, TC03-015 - TC03-018, TC03-021 ja
+...    TC03-022 sekä
 ...    TC05-003, TC09-005 ja TC09-006. TC03-018 on merkitty tagilla hidas, koska se
 ...    vaatii backendin alkuperäiset pyyntörajat ja lukitsee AI Assistantin
 ...    testitililtä 15 minuutiksi. Se ajetaan erikseen:
@@ -60,15 +63,18 @@ Liian pitkä syöte hylätään
     ${pitka_151}=    Evaluate    "a" * 151
     ${pitka_201}=    Evaluate    "a" * 201
     Luonti Palauttaa 400    /projects    name=${pitka_151}
-    Luonti Palauttaa 400    /tasks       title=${pitka_201}
+    Luonti Palauttaa 400    /tasks       title=${pitka_201}    projectId=${XSS_PROJEKTI_ID}
     Luonti Palauttaa 400    /notes       title=${pitka_201}
 
 Virheellinen tila tai prioriteetti hylätään
     [Documentation]    TC03-005. Odotettu tulos: arvo, joka ei kuulu sallittuihin
-    ...    vaihtoehtoihin, hylätään vastauksella 400.
+    ...    vaihtoehtoihin, hylätään vastauksella 400. Tehtävällä ei ole omaa tilakenttää,
+    ...    vaan sen tila on sarake, joten tehtävälle lähetetään virheellinen sarakkeen
+    ...    tunniste (columnId).
     [Tags]    api
     Luonti Palauttaa 400    /projects    name=${ETULIITE} validointi    status=hakkeroitu
-    Luonti Palauttaa 400    /tasks       title=${ETULIITE} validointi    status=hakkeroitu
+    Luonti Palauttaa 400    /tasks       title=${ETULIITE} validointi    columnId=hakkeroitu
+    ...    projectId=${XSS_PROJEKTI_ID}
     Luonti Palauttaa 400    /notes       title=${ETULIITE} validointi    priority=hakkeroitu
 
 Dashboardin virheelliset widgetit hylätään
@@ -282,14 +288,118 @@ Pyyntörajoitus estää liialliset pyynnöt
     Should Be True    ${rajoitettu}
     ...    msg=Palvelin ei rajoittanut 70 peräkkäistä pyyntöä. Tarkista, että backendin pyyntörajat ovat alkuperäiset.
 
+Sarakkeen virheelliset syötteet hylätään
+    [Documentation]    TC03-021. Odotettu tulos: sarakkeen luonnissa tyhjä tai yli 50 merkin
+    ...    nimi, virheellinen väri, tuntematon status, NoSQL-operaattori ja taulukko
+    ...    tekstikentässä hylätään vastauksella 400. Muokkauksessa virheellinen väri,
+    ...    tuntematon status ja tyhjä nimi hylätään vastauksella 400, ja muodoltaan
+    ...    virheellinen sarakkeen tai siirtokohteen tunniste vastauksella 400. Taululle
+    ...    ei voi luoda yli 20 saraketta. Hylätyistä pyynnöistä ei synny sarakkeita.
+    [Tags]    api    tietoturva
+    ${tyhja}=    Create List
+    ${runko}=    Create Dictionary    name=${ETULIITE} sarakevalidointi    columns=${tyhja}
+    ${vastaus}=    Tee Kirjautunut Pyynto    POST    /projects    ${runko}
+    Tallenna Jos Luotiin    ${vastaus}    /projects
+    Should Be Equal As Integers    ${vastaus.status_code}    201
+    ${projekti_id}=    Set Variable    ${vastaus.json()}[_id]
+    ${pitka_51}=    Evaluate    "a" * 51
+    Sarake Hylataan    ${projekti_id}    name=${EMPTY}       color=#112233    category=todo
+    Sarake Hylataan    ${projekti_id}    name=${pitka_51}    color=#112233    category=todo
+    Sarake Hylataan    ${projekti_id}    name=Robot          color=red;background:url(x)
+    ...    category=todo
+    Sarake Hylataan    ${projekti_id}    name=Robot          color=#12345     category=todo
+    Sarake Hylataan    ${projekti_id}    name=Robot          color=#112233    category=hakkeroitu
+    ${operaattori}=    Evaluate
+    ...    {"name": {"$gt": ""}, "color": "#112233", "category": "todo", "projectId": $projekti_id}
+    ${vastaus}=    Tee Kirjautunut Pyynto    POST    /board-columns    ${operaattori}
+    Should Be Equal As Integers    ${vastaus.status_code}    400
+    ${taulukko}=    Evaluate
+    ...    {"name": ["Robot"], "color": "#112233", "category": "todo", "projectId": $projekti_id}
+    ${vastaus}=    Tee Kirjautunut Pyynto    POST    /board-columns    ${taulukko}
+    Should Be Equal As Integers    ${vastaus.status_code}    400
+    ${sarakkeet}=    Hae Taulun Sarakkeet    ${projekti_id}
+    Should Be Empty    ${sarakkeet}    msg=Hylätystä pyynnöstä syntyi sarake
+    ${runko}=    Create Dictionary    projectId=${projekti_id}    name=${ETULIITE} sarake 1
+    ...    color=#112233    category=todo
+    ${vastaus}=    Tee Kirjautunut Pyynto    POST    /board-columns    ${runko}
+    Should Be Equal As Integers    ${vastaus.status_code}    201
+    ${sarake_id}=    Set Variable    ${vastaus.json()}[_id]
+    FOR    ${muutos}    IN    {"color": "red"}    {"category": "hakkeroitu"}    {"name": ""}
+        ${runko}=    Evaluate    ${muutos}
+        ${vastaus}=    Tee Kirjautunut Pyynto    PATCH    /board-columns/${sarake_id}    ${runko}
+        Run Keyword And Continue On Failure
+        ...    Should Be Equal As Integers    ${vastaus.status_code}    400
+        ...    msg=PATCH ${muutos} palautti ${vastaus.status_code}, odotettiin 400
+    END
+    Kirjautunut Pyynto Palauttaa    PATCH     /board-columns/eiolemassa    400
+    Kirjautunut Pyynto Palauttaa    DELETE    /board-columns/eiolemassa    400
+    Kirjautunut Pyynto Palauttaa    DELETE    /board-columns/${sarake_id}?moveTo=eiolemassa    400
+    FOR    ${i}    IN RANGE    2    21
+        ${runko}=    Create Dictionary    projectId=${projekti_id}    name=${ETULIITE} sarake ${i}
+        ...    color=#112233    category=todo
+        ${vastaus}=    Tee Kirjautunut Pyynto    POST    /board-columns    ${runko}
+        Should Be Equal As Integers    ${vastaus.status_code}    201
+    END
+    Sarake Hylataan    ${projekti_id}    name=${ETULIITE} sarake 21    color=#112233
+    ...    category=todo
+    ${sarakkeet}=    Hae Taulun Sarakkeet    ${projekti_id}
+    Length Should Be    ${sarakkeet}    20
+
+XSS-syöte sarakkeen nimessä näytetään tekstinä
+    [Documentation]    TC03-022. Odotettu tulos: sarakkeen nimeen tallennettu HTML näkyy
+    ...    tekstinä tehtävätaulun sarakkeen otsikossa, Reportsin Task overview -osiossa ja
+    ...    kalenterin tooltipissä tehtävän tilana, eikä sen sisältämä koodi suoritu.
+    [Tags]    selain    tietoturva
+    ${nimi}=    Set Variable    ${ETULIITE} ${XSS_SYOTE}
+    ${runko}=    Create Dictionary    projectId=${XSS_PROJEKTI_ID}    name=${nimi}
+    ...    color=#1688ff    category=in-progress
+    ${vastaus}=    Tee Kirjautunut Pyynto    POST    /board-columns    ${runko}
+    Should Be Equal As Integers    ${vastaus.status_code}    201
+    ${sarake_id}=    Set Variable    ${vastaus.json()}[_id]
+    ${tanaan}=    Evaluate    datetime.date.today().isoformat()    modules=datetime
+    ${tehtava}=    Set Variable    ${ETULIITE} sarake-XSS-tehtävä
+    ${runko}=    Create Dictionary    title=${tehtava}    projectId=${XSS_PROJEKTI_ID}
+    ...    columnId=${sarake_id}    dueDate=${tanaan}
+    ${vastaus}=    Tee Kirjautunut Pyynto    POST    /tasks    ${runko}
+    Tallenna Jos Luotiin    ${vastaus}    /tasks
+    Should Be Equal As Integers    ${vastaus.status_code}    201
+    Reload
+    Click    .sidebar-item >> text="Tasks"
+    Wait For Elements State    h1 >> text="Tasks"    visible    timeout=10s
+    Select Options By    id=tasks-project    value    ${XSS_PROJEKTI_ID}
+    ${otsikko}=    Set Variable    .task-column[data-column-id="${sarake_id}"] .task-column-header h3
+    Wait For Elements State    ${otsikko}    visible    timeout=10s
+    Get Text    ${otsikko}    ==    ${nimi}
+    XSS Nakyy Tekstina Eika Suoritu
+    Click    .sidebar-item >> text="Reports"
+    Wait For Elements State    h1 >> text="Reports"    visible    timeout=10s
+    Select Options By    id=reports-project    value    ${XSS_PROJEKTI_ID}
+    ${raportti}=    Set Variable
+    ...    .reports-status-item[data-column-id="${sarake_id}"] .reports-status-name
+    Wait For Elements State    ${raportti}    visible    timeout=10s
+    Get Text    ${raportti}    ==    ${nimi}
+    XSS Nakyy Tekstina Eika Suoritu
+    Click    .sidebar-item >> text="Calendar"
+    Wait For Elements State    h1 >> text="Calendar"    visible    timeout=10s
+    Click    .calendar-view-switcher-button:text-is("Month")
+    Click    .calendar-nav-today
+    ${merkki}=    Set Variable    .calendar-task-marker:has-text("${tehtava}") >> nth=0
+    Wait For Elements State    ${merkki}    visible    timeout=10s
+    Hover    ${merkki}
+    Wait For Elements State    .calendar-tooltip    visible    timeout=5s
+    Get Text    .calendar-tooltip .calendar-tooltip-status    contains    ${XSS_SYOTE}
+    XSS Nakyy Tekstina Eika Suoritu
+
 Tehtävän kehäviittaus estetään
     [Documentation]    TC05-003. Odotettu tulos: tehtävää ei voi asettaa oman
-    ...    alatehtävänsä alatehtäväksi, vaan muutos hylätään vastauksella 400.
+    ...    alatehtävänsä alatehtäväksi, vaan muutos hylätään vastauksella 400. Tehtävät
+    ...    luodaan projektiin, jotta vakiotestitilin projektiton taulu ei muutu.
     [Tags]    api
-    ${runko}=    Create Dictionary    title=${ETULIITE} päätehtävä
+    ${runko}=    Create Dictionary    title=${ETULIITE} päätehtävä    projectId=${XSS_PROJEKTI_ID}
     ${paa}=    Tee Kirjautunut Pyynto    POST    /tasks    ${runko}
     Tallenna Jos Luotiin    ${paa}    /tasks
     ${runko}=    Create Dictionary    title=${ETULIITE} alatehtävä    parentTaskId=${paa.json()}[_id]
+    ...    projectId=${XSS_PROJEKTI_ID}
     ${ala}=    Tee Kirjautunut Pyynto    POST    /tasks    ${runko}
     Tallenna Jos Luotiin    ${ala}    /tasks
     ${runko}=    Create Dictionary    parentTaskId=${ala.json()}[_id]
@@ -317,7 +427,8 @@ Kalenterin virheelliset kellonajat hylätään
 *** Keywords ***
 Valmistele Validointitestit
     [Documentation]    Kirjautuu testitunnuksella, luo ajolle satunnaisen etuliitteen ja
-    ...    XSS-testien projektin, jonka kuvauksessa on XSS-syöte, ja alustaa listan,
+    ...    XSS-testien projektin (oletussarakkeet), jonka kuvauksessa on XSS-syöte, ja
+    ...    jota käytetään myös tehtävien validointitesteissä, ja alustaa listan,
     ...    johon tallennetaan testien luomat tiedot siivousta varten.
     Avaa Selain
     Avaa Uusi Istunto
@@ -326,10 +437,9 @@ Valmistele Validointitestit
     Set Suite Variable    ${LUODUT}    ${luodut}
     ${tunniste}=    Generate Random String    6    [LOWER][NUMBERS]
     Set Suite Variable    ${ETULIITE}    Robot ${tunniste}
-    ${runko}=    Create Dictionary    name=${ETULIITE} XSS-projekti    description=${XSS_SYOTE}
-    ${projekti}=    Tee Kirjautunut Pyynto    POST    /projects    ${runko}
-    Should Be Equal As Integers    ${projekti.status_code}    201
-    Set Suite Variable    ${XSS_PROJEKTI_ID}    ${projekti.json()}[_id]
+    ${projekti_id}=    Luo Projekti Oletussarakkeilla    ${ETULIITE} XSS-projekti
+    ...    description=${XSS_SYOTE}
+    Set Suite Variable    ${XSS_PROJEKTI_ID}    ${projekti_id}
 
 Tallenna Jos Luotiin
     [Documentation]    Jos pyyntö loi tiedon (201), tallennetaan sen polku siivousta varten.
@@ -354,6 +464,16 @@ Luonti Palauttaa 400
     Tallenna Jos Luotiin    ${vastaus}    ${polku}
     Should Be Equal As Integers    ${vastaus.status_code}    400
     ...    msg=POST ${polku} palautti ${vastaus.status_code}, odotettiin 400
+
+Sarake Hylataan
+    [Documentation]    Yrittää luoda annettuun projektiin sarakkeen annetuilla kentillä ja
+    ...    tarkistaa, että vastaus on 400. Sarake poistuu siivouksessa projektin mukana.
+    [Arguments]    ${projekti_id}    &{kentat}
+    Set To Dictionary    ${kentat}    projectId=${projekti_id}
+    ${vastaus}=    Tee Kirjautunut Pyynto    POST    /board-columns    ${kentat}
+    Run Keyword And Continue On Failure
+    ...    Should Be Equal As Integers    ${vastaus.status_code}    400
+    ...    msg=POST /board-columns ${kentat} palautti ${vastaus.status_code}, odotettiin 400
 
 Tyyppi Hylataan
     [Documentation]    Lähettää Python-muodossa annetun rungon ja tarkistaa, että

@@ -1,11 +1,14 @@
 *** Settings ***
 Documentation    Testijoukko 6: Tehtävät ja alatehtävät.
-...    Testaa tehtävien luonnin, muokkauksen, tilan vaihdon valikosta ja raahaamalla,
+...    Testaa tehtävien luonnin, muokkauksen, tilan (sarakkeen) vaihdon valikosta ja
+...    raahaamalla,
 ...    tilan ja päivämäärien yhtenäisyyden, alatehtävät, päätehtävän poiston,
 ...    kirjatun ajan poiston tehtävän mukana sekä projektivalinnan säilymisen
 ...    selaimessa kuten oikea käyttäjä.
 ...    Kattaa testitapaukset TC05-001, TC05-002, TC05-004 - TC05-011 ja
 ...    TC05-014 - TC05-017.
+...    Tehtävän tila on sen sarake. Testiprojekti luodaan oletussarakkeilla To Do
+...    (todo), Doing (in-progress) ja Done (completed).
 ...    Esivaatimus: .env-tiedoston testitili on luotu sovellukseen.
 Resource    ../resources/yhteiset.robot
 Suite Setup    Valmistele Tehtavatestit
@@ -16,7 +19,8 @@ Test Setup    Mene Testiprojektin Tehtaviin
 *** Test Cases ***
 Tehtävän luonti lomakkeella onnistuu
     [Documentation]    TC05-001. Odotettu tulos: lomakkeella luotu tehtävä näkyy listassa
-    ...    annetulla otsikolla, aloittamattomana (todo) ja prioriteetilla high.
+    ...    annetulla otsikolla, taulun ensimmäisessä sarakkeessa (To Do) ja prioriteetilla
+    ...    high.
     [Tags]    selain
     ${otsikko}=    Set Variable    ${ETULIITE} luonti
     Avaa Tehtavalomake
@@ -25,7 +29,7 @@ Tehtävän luonti lomakkeella onnistuu
     Fill Text    ${KENTTA_KUVAUS}    Robotin luoma tehtävä
     Click    ${TALLENNA}
     Wait For Elements State    ${KORTTI}:has(h3:text-is("${otsikko}"))    visible    timeout=10s
-    Get Element Count    ${KORTTI}.status-todo:has(h3:text-is("${otsikko}"))    ==    1
+    Get Element Count    ${SARAKE.format("To Do")} >> ${KORTTI}:has(h3:text-is("${otsikko}"))    ==    1
     Get Element Count    ${KORTTI}:has(h3:text-is("${otsikko}")) >> .task-priority.high    ==    1
     Get Text    ${KORTTI}:has(h3:text-is("${otsikko}")) >> .task-description    ==    Robotin luoma tehtävä
 
@@ -40,19 +44,21 @@ Tehtävää ei voi luoda ilman otsikkoa
     Click    .task-form-actions >> text="Cancel"
 
 Tehtävän tilan vaihto tallentuu
-    [Documentation]    TC05-004. Odotettu tulos: kortin tilavalikosta vaihdettu tila
-    ...    näkyy heti ja säilyy sivun päivityksen jälkeen.
+    [Documentation]    TC05-004. Odotettu tulos: kun kortin tilavalikosta valitaan sarake
+    ...    Doing, kortti siirtyy heti Doing-sarakkeeseen, pysyy siellä sivun päivityksen
+    ...    jälkeen, ja tehtävän sarake on Doing myös rajapinnassa.
     [Tags]    selain
     ${otsikko}=    Set Variable    ${ETULIITE} tilan vaihto
-    Luo Tehtava Rajapinnalla    ${otsikko}
+    ${tehtava_id}=    Luo Tehtava Rajapinnalla    ${otsikko}
     Reload
     Mene Testiprojektin Tehtaviin
-    Select Options By    select[aria-label="Change status for ${otsikko}"]    value    in-progress
-    Wait For Elements State    ${KORTTI}.status-in-progress:has(h3:text-is("${otsikko}"))
-    ...    visible    timeout=10s
+    ${kortti}=    Set Variable    ${KORTTI}:has(h3:text-is("${otsikko}"))
+    Select Options By    select[aria-label="Change status for ${otsikko}"]    label    Doing
+    Wait For Elements State    ${SARAKE.format("Doing")} >> ${kortti}    visible    timeout=10s
     Reload
     Mene Testiprojektin Tehtaviin
-    Get Element Count    ${KORTTI}.status-in-progress:has(h3:text-is("${otsikko}"))    ==    1
+    Get Element Count    ${SARAKE.format("Doing")} >> ${kortti}    ==    1
+    Tehtava On Sarakkeessa    ${tehtava_id}    ${PROJEKTI_ID}    Doing
 
 Tehtävän muokkaus tallentuu
     [Documentation]    TC05-005. Odotettu tulos: muokkausikkunassa muutettu otsikko näkyy
@@ -171,10 +177,10 @@ Projektivalinta säilyy sivun päivityksen yli
     Get Selected Options    id=tasks-project    value    ==    ${PROJEKTI_ID}
 
 Tilan vaihto raahaamalla tallentuu
-    [Documentation]    TC05-014. Odotettu tulos: kun tehtäväkortti raahataan Not started
-    ...    -sarakkeesta Completed-sarakkeeseen, kortti siirtyy sarakkeeseen, tehtävän
-    ...    tila on completed sivun päivityksen jälkeen ja tila on tallentunut myös
-    ...    rajapintaan. Raahaus tehdään selaimen omilla raahaustapahtumilla, koska
+    [Documentation]    TC05-014. Odotettu tulos: kun tehtäväkortti raahataan To Do
+    ...    -sarakkeesta Done-sarakkeeseen, kortti siirtyy sarakkeeseen ja on siellä sivun
+    ...    päivityksen jälkeen. Rajapinnassa tehtävän sarake on Done ja sille on asetettu
+    ...    valmistumispäivä, koska Done on Completed-statuksessa. Raahaus tehdään selaimen omilla raahaustapahtumilla, koska
     ...    tehtävätaulu käyttää HTML5-raahausta, jota pelkkä hiiren liike ei käynnistä.
     [Tags]    selain
     ${otsikko}=    Set Variable    ${ETULIITE} raahattava
@@ -182,20 +188,21 @@ Tilan vaihto raahaamalla tallentuu
     Reload
     Mene Testiprojektin Tehtaviin
     ${kortti}=    Set Variable    ${KORTTI}:has(h3:text-is("${otsikko}"))
-    Wait For Elements State    ${SARAKE.format("Not started")} >> ${kortti}    visible    timeout=10s
-    Raahaa Tehtava Sarakkeeseen    ${otsikko}    Completed
-    Wait For Elements State    ${SARAKE.format("Completed")} >> ${kortti}    visible    timeout=10s
+    Wait For Elements State    ${SARAKE.format("To Do")} >> ${kortti}    visible    timeout=10s
+    Raahaa Tehtava Sarakkeeseen    ${otsikko}    Done
+    Wait For Elements State    ${SARAKE.format("Done")} >> ${kortti}    visible    timeout=10s
     Reload
     Mene Testiprojektin Tehtaviin
-    Get Element Count    ${SARAKE.format("Completed")} >> ${kortti}    ==    1
-    ${vastaus}=    Tee Kirjautunut Pyynto    GET    /tasks/${tehtava_id}
-    Should Be Equal    ${vastaus.json()}[status]    completed
+    Get Element Count    ${SARAKE.format("Done")} >> ${kortti}    ==    1
+    ${tehtava}=    Tehtava On Sarakkeessa    ${tehtava_id}    ${PROJEKTI_ID}    Done
+    Should Not Be Equal    ${tehtava}[completedDate]    ${None}
+    ...    msg=Done-sarakkeeseen siirretylle tehtävälle ei asetettu valmistumispäivää
 
-Lomakkeen valmistumispäivä siirtää tehtävän valmiiksi
-    [Documentation]    TC05-015. Odotettu tulos: kun muokkauslomakkeessa täytetään
-    ...    Completed date, lomakkeen tila vaihtuu heti Completed-tilaksi. Tallennuksen
-    ...    jälkeen tehtävä on Completed-sarakkeessa, ja rajapinnassa sen tila on
-    ...    completed ja valmistumispäivä on annettu päivä.
+Valmistumispäivä tallentuu Done-sarakkeeseen siirrettäessä
+    [Documentation]    TC05-015. Odotettu tulos: kun muokkauslomakkeen Status-valikosta
+    ...    valitaan Done, Completed date -kenttä tulee käyttöön, ja siihen voi antaa
+    ...    valmistumispäivän. Tallennuksen jälkeen tehtävä on Done-sarakkeessa, ja
+    ...    rajapinnassa sen sarake on Done ja valmistumispäivä on annettu päivä.
     [Tags]    selain
     ${otsikko}=    Set Variable    ${ETULIITE} valmistumispäivä
     ${tehtava_id}=    Luo Tehtava Rajapinnalla    ${otsikko}
@@ -203,35 +210,35 @@ Lomakkeen valmistumispäivä siirtää tehtävän valmiiksi
     Mene Testiprojektin Tehtaviin
     Click    ${KORTTI}:has(h3:text-is("${otsikko}")) >> button >> text="Edit"
     Wait For Elements State    role=dialog >> text="Edit task"    visible    timeout=5s
+    Select Options By    ${KENTTA_TILA}    label    Done
+    Wait For Elements State    ${KENTTA_VALMISTUMISPAIVA}    enabled    timeout=5s
     Fill Text    ${KENTTA_VALMISTUMISPAIVA}    2026-06-10
-    Get Selected Options    ${KENTTA_TILA}    value    ==    completed
     Click    ${TALLENNA}
     ${kortti}=    Set Variable    ${KORTTI}:has(h3:text-is("${otsikko}"))
-    Wait For Elements State    ${SARAKE.format("Completed")} >> ${kortti}    visible    timeout=10s
-    ${vastaus}=    Tee Kirjautunut Pyynto    GET    /tasks/${tehtava_id}
-    Should Be Equal    ${vastaus.json()}[status]    completed
-    Should Start With    ${vastaus.json()}[completedDate]    2026-06-10
+    Wait For Elements State    ${SARAKE.format("Done")} >> ${kortti}    visible    timeout=10s
+    ${tehtava}=    Tehtava On Sarakkeessa    ${tehtava_id}    ${PROJEKTI_ID}    Done
+    Should Start With    ${tehtava}[completedDate]    2026-06-10
 
 Palautus aiempaan tilaan tyhjentää valmistumispäivän
-    [Documentation]    TC05-016. Odotettu tulos: kun valmis tehtävä raahataan takaisin
-    ...    Not started -sarakkeeseen, sen tila on todo ja valmistumispäivä tyhjennetään,
+    [Documentation]    TC05-016. Odotettu tulos: kun Done-sarakkeessa oleva tehtävä
+    ...    raahataan takaisin To Do -sarakkeeseen, sen sarake on To Do ja
+    ...    valmistumispäivä tyhjennetään,
     ...    jotta kalenteri ja aikajana eivät näytä tehtävää valmiina. Aloituspäivä
     ...    säilyy.
     [Tags]    selain
     ${otsikko}=    Set Variable    ${ETULIITE} palautettava
-    ${tehtava_id}=    Luo Tehtava Rajapinnalla    ${otsikko}    status=completed
+    ${tehtava_id}=    Luo Tehtava Rajapinnalla    ${otsikko}    sarake=Done
     ...    startDate=2026-06-01    completedDate=2026-06-10
     Reload
     Mene Testiprojektin Tehtaviin
     ${kortti}=    Set Variable    ${KORTTI}:has(h3:text-is("${otsikko}"))
-    Wait For Elements State    ${SARAKE.format("Completed")} >> ${kortti}    visible    timeout=10s
-    Raahaa Tehtava Sarakkeeseen    ${otsikko}    Not started
-    Wait For Elements State    ${SARAKE.format("Not started")} >> ${kortti}    visible    timeout=10s
-    ${vastaus}=    Tee Kirjautunut Pyynto    GET    /tasks/${tehtava_id}
-    Should Be Equal    ${vastaus.json()}[status]    todo
-    Should Be Equal    ${vastaus.json()}[completedDate]    ${None}
+    Wait For Elements State    ${SARAKE.format("Done")} >> ${kortti}    visible    timeout=10s
+    Raahaa Tehtava Sarakkeeseen    ${otsikko}    To Do
+    Wait For Elements State    ${SARAKE.format("To Do")} >> ${kortti}    visible    timeout=10s
+    ${tehtava}=    Tehtava On Sarakkeessa    ${tehtava_id}    ${PROJEKTI_ID}    To Do
+    Should Be Equal    ${tehtava}[completedDate]    ${None}
     ...    msg=Valmistumispäivä jäi voimaan, vaikka tehtävä palautettiin
-    Should Start With    ${vastaus.json()}[startDate]    2026-06-01
+    Should Start With    ${tehtava}[startDate]    2026-06-01
 
 No project -valinta tallentuu Tasks-sivulla
     [Documentation]    TC05-017. Odotettu tulos: kun Tasks-sivun projektivalikosta
@@ -252,21 +259,19 @@ No project -valinta tallentuu Tasks-sivulla
 *** Keywords ***
 Valmistele Tehtavatestit
     [Documentation]    Kirjautuu testitunnuksella, luo ajolle satunnaisen etuliitteen ja
-    ...    oman testiprojektin, jonka tehtäviä testit käsittelevät.
+    ...    oman testiprojektin oletussarakkeilla, jonka tehtäviä testit käsittelevät.
     Avaa Selain
     Avaa Uusi Istunto
     Kirjaudu Sisaan
     ${tunniste}=    Generate Random String    6    [LOWER][NUMBERS]
     Set Suite Variable    ${ETULIITE}    Robot ${tunniste}
-    ${runko}=    Create Dictionary    name=${ETULIITE} tehtäväprojekti
-    ${projekti}=    Tee Kirjautunut Pyynto    POST    /projects    ${runko}
-    Should Be Equal As Integers    ${projekti.status_code}    201
-    Set Suite Variable    ${PROJEKTI_ID}    ${projekti.json()}[_id]
+    ${projekti_id}=    Luo Projekti Oletussarakkeilla    ${ETULIITE} tehtäväprojekti
+    Set Suite Variable    ${PROJEKTI_ID}    ${projekti_id}
     Set Suite Variable    ${KORTTI}    .task-item
     Set Suite Variable    ${SARAKE}    .task-column:has(.task-column-header h3:text-is("{}"))
     Set Suite Variable    ${KENTTA_OTSIKKO}    .task-form-grid label:has-text("Title") input
     Set Suite Variable    ${KENTTA_PRIORITEETTI}    .task-form-grid label:has-text("Priority") select
-    Set Suite Variable    ${KENTTA_TILA}    .task-form-grid label:has-text("Status") select
+    Set Suite Variable    ${KENTTA_TILA}    id=task-form-status
     Set Suite Variable    ${KENTTA_PAATEHTAVA}    .task-form-grid label:has-text("Parent task") select
     Set Suite Variable    ${KENTTA_VALMISTUMISPAIVA}    .task-form-grid label:has-text("Completed date") input
     Set Suite Variable    ${KENTTA_KUVAUS}    .task-form-grid label:has-text("Description") textarea
@@ -309,15 +314,6 @@ Raahaa Tehtava Sarakkeeseen
     ...        return 'ok';
     ...    }
     Should Be Equal    ${tulos}    ok    msg=Raahattavaa korttia tai kohdesaraketta ei löytynyt
-
-Luo Tehtava Rajapinnalla
-    [Documentation]    Luo testiprojektiin tehtävän rajapinnan kautta testin
-    ...    esivalmisteluksi ja palauttaa sen tunnisteen.
-    [Arguments]    ${otsikko}    &{lisakentat}
-    ${runko}=    Create Dictionary    title=${otsikko}    projectId=${PROJEKTI_ID}    &{lisakentat}
-    ${vastaus}=    Tee Kirjautunut Pyynto    POST    /tasks    ${runko}
-    Should Be Equal As Integers    ${vastaus.status_code}    201
-    RETURN    ${vastaus.json()}[_id]
 
 Siivoa Tehtavatestit
     [Documentation]    Poistaa testiprojektin kaikki tehtävät ja sen jälkeen projektin.

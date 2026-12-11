@@ -3,8 +3,9 @@ Documentation    Testijoukko 5: Projektit.
 ...    Testaa projektien luonnin, muokkauksen, peruutuksen, repository-linkin ja
 ...    poistosäännöt selaimessa kuten oikea käyttäjä, sen, että projektin poisto
 ...    poistaa sen aikakirjaukset ja nollaa näkymävalinnat, sekä projektilistan
-...    kokonaisajan.
-...    Kattaa testitapaukset TC04-001 - TC04-009 ja TC04-012.
+...    kokonaisajan. Lisäksi testataan projektilomakkeen sarakevalinnat (oletussarakkeet,
+...    omat sarakkeet ja tyhjä taulu) ja sarakkeiden poisto projektin mukana.
+...    Kattaa testitapaukset TC04-001 - TC04-009 ja TC04-012 - TC04-015.
 ...    Esivaatimus: .env-tiedoston testitili on luotu sovellukseen.
 Resource    ../resources/yhteiset.robot
 Suite Setup    Valmistele Projektitestit
@@ -43,7 +44,7 @@ Projektin muokkaus tallentuu
     [Tags]    selain
     ${vanha}=    Set Variable    ${ETULIITE} muokattava
     ${uusi}=    Set Variable    ${ETULIITE} muokattu
-    Luo Projekti Rajapinnalla    ${vanha}
+    Luo Projekti Oletussarakkeilla    ${vanha}
     Reload
     Mene Projekteihin
     Click    ${KORTTI}:has(h3:text-is("${vanha}")) >> button >> text="Edit"
@@ -61,7 +62,7 @@ Muokkauksen peruutus ei muuta projektia
     ...    pysyy ennallaan.
     [Tags]    selain
     ${nimi}=    Set Variable    ${ETULIITE} peruutus
-    Luo Projekti Rajapinnalla    ${nimi}
+    Luo Projekti Oletussarakkeilla    ${nimi}
     Reload
     Mene Projekteihin
     Click    ${KORTTI}:has(h3:text-is("${nimi}")) >> button >> text="Edit"
@@ -75,7 +76,7 @@ Repository-linkki avautuu turvallisesti
     ...    välilehteen, eikä avattu sivu saa viittausta sovellukseen (rel=noreferrer).
     [Tags]    selain    tietoturva
     ${nimi}=    Set Variable    ${ETULIITE} repository
-    Luo Projekti Rajapinnalla    ${nimi}    repositoryUrl=https://github.com/example/repo
+    Luo Projekti Oletussarakkeilla    ${nimi}    repositoryUrl=https://github.com/example/repo
     Reload
     Mene Projekteihin
     ${linkki}=    Set Variable    ${KORTTI}:has(h3:text-is("${nimi}")) >> a.project-repository
@@ -88,7 +89,7 @@ Tyhjän projektin poisto onnistuu
     ...    jälkeen projekti katoaa listasta myös sivun päivityksen jälkeen.
     [Tags]    selain
     ${nimi}=    Set Variable    ${ETULIITE} poistettava
-    Luo Projekti Rajapinnalla    ${nimi}
+    Luo Projekti Oletussarakkeilla    ${nimi}
     Reload
     Mene Projekteihin
     Click    ${KORTTI}:has(h3:text-is("${nimi}")) >> button >> text="Delete"
@@ -104,10 +105,8 @@ Ei-tyhjän projektin poisto estetään
     ...    kertoo syyn eikä näytä poistopainiketta. Projekti säilyy.
     [Tags]    selain
     ${nimi}=    Set Variable    ${ETULIITE} ei tyhjä
-    ${projekti_id}=    Luo Projekti Rajapinnalla    ${nimi}
-    ${runko}=    Create Dictionary    title=Robotin tehtävä    projectId=${projekti_id}
-    ${tehtava}=    Tee Kirjautunut Pyynto    POST    /tasks    ${runko}
-    Should Be Equal As Integers    ${tehtava.status_code}    201
+    ${projekti_id}=    Luo Projekti Oletussarakkeilla    ${nimi}
+    Luo Tehtava Rajapinnalla    Robotin tehtävä    projectId=${projekti_id}
     Reload
     Mene Projekteihin
     Click    ${KORTTI}:has(h3:text-is("${nimi}")) >> button >> text="Delete"
@@ -121,7 +120,7 @@ Poistodialogi sulkeutuu Escapella
     ...    projektia poisteta.
     [Tags]    selain
     ${nimi}=    Set Variable    ${ETULIITE} escape
-    Luo Projekti Rajapinnalla    ${nimi}
+    Luo Projekti Oletussarakkeilla    ${nimi}
     Reload
     Mene Projekteihin
     Click    ${KORTTI}:has(h3:text-is("${nimi}")) >> button >> text="Delete"
@@ -137,7 +136,7 @@ Projektin poisto poistaa aikakirjaukset ja nollaa näkymävalinnan
     ...    ja Tasks-näkymän valinta on nollattu.
     [Tags]    selain
     ${nimi}=    Set Variable    ${ETULIITE} aikaprojekti
-    ${projekti_id}=    Luo Projekti Rajapinnalla    ${nimi}
+    ${projekti_id}=    Luo Projekti Oletussarakkeilla    ${nimi}
     Kirjaa Aikaa Rajapinnalla    ${projekti_id}
     ${maara}=    Aikakirjausten Maara    projectId    ${projekti_id}
     Should Be Equal As Integers    ${maara}    1
@@ -165,17 +164,88 @@ Projektilistan kokonaisaika näkyy oikein
     [Tags]    selain
     ${nimi}=    Set Variable    ${ETULIITE} kokonaisaika
     ${tyhja}=    Set Variable    ${ETULIITE} tyhjä kokonaisaika
-    ${projekti_id}=    Luo Projekti Rajapinnalla    ${nimi}
-    Luo Projekti Rajapinnalla    ${tyhja}
-    ${runko}=    Create Dictionary    title=${ETULIITE} arvioitu tehtävä    projectId=${projekti_id}
-    ...    estimatedMinutes=${30}
-    ${tehtava}=    Tee Kirjautunut Pyynto    POST    /tasks    ${runko}
-    Should Be Equal As Integers    ${tehtava.status_code}    201
-    Kirjaa Aikaa Rajapinnalla    ${projekti_id}    ${tehtava.json()}[_id]
+    ${projekti_id}=    Luo Projekti Oletussarakkeilla    ${nimi}
+    Luo Projekti Oletussarakkeilla    ${tyhja}
+    ${tehtava_id}=    Luo Tehtava Rajapinnalla    ${ETULIITE} arvioitu tehtävä
+    ...    projectId=${projekti_id}    estimatedMinutes=${30}
+    Kirjaa Aikaa Rajapinnalla    ${projekti_id}    ${tehtava_id}
     Reload
     Mene Projekteihin
     Get Text    ${KORTTI}:has(h3:text-is("${nimi}")) >> .project-tracked-time    ==    35 min
     Get Text    ${KORTTI}:has(h3:text-is("${tyhja}")) >> .project-tracked-time    ==    0 h
+
+Projektilomakkeen oletussarakkeet luodaan projektille
+    [Documentation]    TC04-013. Odotettu tulos: uuden projektin lomakkeessa sarakevalinnan
+    ...    oletus on "Default columns (To Do, Doing, Done)". Lomakkeella luodun projektin
+    ...    taululla ovat sarakkeet To Do, Doing ja Done tässä järjestyksessä statuksilla
+    ...    todo, in-progress ja completed, ja ne näkyvät Tasks-sivulla.
+    [Tags]    selain
+    ${nimi}=    Set Variable    ${ETULIITE} lomakkeen oletussarakkeet
+    Avaa Projektilomake
+    Get Checkbox State    ${SARAKEVALINTA.format("Default columns (To Do, Doing, Done)")}    ==    checked
+    Fill Text    ${KENTTA_NIMI}    ${nimi}
+    Click    ${TALLENNA}
+    Wait For Elements State    ${KORTTI}:has(h3:text-is("${nimi}"))    visible    timeout=10s
+    ${projekti_id}=    Hae Projektin Tunniste    ${nimi}
+    ${sarakkeet}=    Hae Taulun Sarakkeet    ${projekti_id}
+    ${nimet}=    Evaluate    [s['name'] for s in $sarakkeet]
+    ${statukset}=    Evaluate    [s['category'] for s in $sarakkeet]
+    Should Be Equal    ${nimet}    ${{['To Do', 'Doing', 'Done']}}
+    Should Be Equal    ${statukset}    ${{['todo', 'in-progress', 'completed']}}
+    Click    .sidebar-item >> text="Tasks"
+    Wait For Elements State    h1 >> text="Tasks"    visible    timeout=10s
+    Select Options By    id=tasks-project    value    ${projekti_id}
+    Wait For Elements State    .task-column >> nth=0    visible    timeout=10s
+    ${otsikot}=    Evaluate JavaScript    ${None}
+    ...    () => [...document.querySelectorAll('.task-column .task-column-header h3')].map(h => h.textContent.trim())
+    Should Be Equal    ${otsikot}    ${{['To Do', 'Doing', 'Done']}}
+
+Projektilomakkeen omat sarakkeet ja tyhjä taulu
+    [Documentation]    TC04-014. Odotettu tulos: kun lomakkeessa valitaan "Custom columns" ja
+    ...    lisätään Not started -statukseen sarake Backlog ja Completed-statukseen sarake
+    ...    Valmis, projektin taululla ovat vain nämä sarakkeet oikeilla statuksilla. Kun
+    ...    valitaan "No columns yet", projektille ei luoda sarakkeita.
+    [Tags]    selain
+    ${omat}=    Set Variable    ${ETULIITE} omat sarakkeet
+    ${tyhja}=    Set Variable    ${ETULIITE} ei sarakkeita
+    Avaa Projektilomake
+    Fill Text    ${KENTTA_NIMI}    ${omat}
+    Check Checkbox    ${SARAKEVALINTA.format("Custom columns")}
+    Click    .board-column-group[data-group="todo"] >> .board-column-setup-add
+    Fill Text    input[aria-label="Not started column name"]    Backlog
+    Click    .board-column-group[data-group="completed"] >> .board-column-setup-add
+    Fill Text    input[aria-label="Completed column name"]    Valmis
+    Click    ${TALLENNA}
+    Wait For Elements State    ${KORTTI}:has(h3:text-is("${omat}"))    visible    timeout=10s
+    ${projekti_id}=    Hae Projektin Tunniste    ${omat}
+    ${sarakkeet}=    Hae Taulun Sarakkeet    ${projekti_id}
+    ${nimet}=    Evaluate    [s['name'] for s in $sarakkeet]
+    ${statukset}=    Evaluate    [s['category'] for s in $sarakkeet]
+    Should Be Equal    ${nimet}    ${{['Backlog', 'Valmis']}}
+    Should Be Equal    ${statukset}    ${{['todo', 'completed']}}
+    Avaa Projektilomake
+    Fill Text    ${KENTTA_NIMI}    ${tyhja}
+    Check Checkbox    ${SARAKEVALINTA.format("No columns yet")}
+    Click    ${TALLENNA}
+    Wait For Elements State    ${KORTTI}:has(h3:text-is("${tyhja}"))    visible    timeout=10s
+    ${projekti_id}=    Hae Projektin Tunniste    ${tyhja}
+    ${sarakkeet}=    Hae Taulun Sarakkeet    ${projekti_id}
+    Should Be Empty    ${sarakkeet}    msg=Projektille luotiin sarakkeita, vaikka valittiin No columns yet
+
+Projektin poisto poistaa sen sarakkeet
+    [Documentation]    TC04-015. Odotettu tulos: kun tyhjä projekti poistetaan, myös sen
+    ...    tehtävätaulun sarakkeet poistuvat, eikä niitä ole enää sarakelistassa.
+    [Tags]    api
+    ${projekti_id}=    Luo Projekti Oletussarakkeilla    ${ETULIITE} sarakkeiden poisto
+    ${sarakkeet}=    Hae Taulun Sarakkeet    ${projekti_id}
+    Length Should Be    ${sarakkeet}    3
+    ${vastaus}=    Tee Kirjautunut Pyynto    DELETE    /projects/${projekti_id}
+    Should Be Equal As Integers    ${vastaus.status_code}    200
+    ${lista}=    Tee Kirjautunut Pyynto    GET    /board-columns
+    Should Not Contain    ${lista.text}    ${projekti_id}    msg=Poistetun projektin sarakkeita jäi jäljelle
+    FOR    ${sarake}    IN    @{sarakkeet}
+        Should Not Contain    ${lista.text}    ${sarake}[_id]
+    END
 
 
 *** Keywords ***
@@ -192,6 +262,7 @@ Valmistele Projektitestit
     Set Suite Variable    ${KENTTA_TILA}    .project-form-grid label:has-text("Status") select
     Set Suite Variable    ${KENTTA_KUVAUS}    .project-form-grid label:has-text("Description") textarea
     Set Suite Variable    ${TALLENNA}    .project-save-button
+    Set Suite Variable    ${SARAKEVALINTA}    .board-column-setup-option:has-text("{}") >> input[type="radio"]
 
 Mene Projekteihin
     [Documentation]    Avaa Projects-sivun sivupalkista ja odottaa sen latautuvan.
@@ -210,14 +281,14 @@ Projektin Tila On
     Get Element Count
     ...    ${KORTTI}:has(h3:text-is("${nimi}")) >> .project-status.${tila}    ==    1
 
-Luo Projekti Rajapinnalla
-    [Documentation]    Luo projektin suoraan rajapinnan kautta testin esivalmisteluksi
-    ...    ja palauttaa sen tunnisteen. Näin testi keskittyy vain testattavaan asiaan.
-    [Arguments]    ${nimi}    &{lisakentat}
-    ${runko}=    Create Dictionary    name=${nimi}    &{lisakentat}
-    ${vastaus}=    Tee Kirjautunut Pyynto    POST    /projects    ${runko}
-    Should Be Equal As Integers    ${vastaus.status_code}    201
-    RETURN    ${vastaus.json()}[_id]
+Hae Projektin Tunniste
+    [Documentation]    Hakee käyttöliittymässä luodun projektin tunnisteen nimen perusteella.
+    [Arguments]    ${nimi}
+    ${vastaus}=    Tee Kirjautunut Pyynto    GET    /projects
+    Should Be Equal As Integers    ${vastaus.status_code}    200
+    ${tunnisteet}=    Evaluate    [p['_id'] for p in $vastaus.json() if p['name'] == $nimi]
+    Should Not Be Empty    ${tunnisteet}    msg=Projektia ${nimi} ei löytynyt
+    RETURN    ${tunnisteet}[0]
 
 Siivoa Projektitestit
     [Documentation]    Poistaa tämän ajon projektit (nimi alkaa ajon etuliitteellä) ja niiden
@@ -231,12 +302,3 @@ Siivoa Projektitestit
         END
     END
     Close Browser
-
-Poista Projekti Tehtavineen
-    [Documentation]    Poistaa projektin tehtävät ja sen jälkeen projektin.
-    [Arguments]    ${projekti_id}
-    ${tehtavat}=    Tee Kirjautunut Pyynto    GET    /tasks?projectId=${projekti_id}
-    FOR    ${tehtava}    IN    @{tehtavat.json()}
-        Run Keyword And Ignore Error    Tee Kirjautunut Pyynto    DELETE    /tasks/${tehtava}[_id]
-    END
-    Run Keyword And Ignore Error    Tee Kirjautunut Pyynto    DELETE    /projects/${projekti_id}

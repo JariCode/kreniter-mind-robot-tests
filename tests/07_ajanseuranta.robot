@@ -133,7 +133,7 @@ Tehtävän poisto poistaa käynnissä olevan ajastimen
     [Documentation]    TC06-010. Odotettu tulos: kun tehtävä, jonka ajastin on käynnissä,
     ...    poistetaan, myös ajastin poistuu, eikä käynnissä olevaa ajastinta enää ole.
     [Tags]    api
-    ${tehtava_id}=    Luo Tehtava    ${ETULIITE} poistuva ajastin
+    ${tehtava_id}=    Luo Tehtava Rajapinnalla    ${ETULIITE} poistuva ajastin
     ${nyt}=    Nykyhetki Millisekunteina
     ${runko}=    Create Dictionary    taskId=${tehtava_id}    projectId=${PROJEKTI_ID}    now=${nyt}
     ${vastaus}=    Tee Kirjautunut Pyynto    POST    /active-timer/start    ${runko}
@@ -152,7 +152,7 @@ Aikakirjauksen muokkaus ja poisto näkyvät Time-sivulla
     ...    Muokkaus lähettää kaikki kentät, koska rajapinta korvaa koko kirjauksen.
     [Tags]    selain
     ${otsikko}=    Set Variable    ${ETULIITE} time-sivu
-    ${tehtava_id}=    Luo Tehtava    ${otsikko}
+    ${tehtava_id}=    Luo Tehtava Rajapinnalla    ${otsikko}
     Kirjaa Aikaa Rajapinnalla    ${PROJEKTI_ID}    ${tehtava_id}
     ${rivi}=    Set Variable    .time-task-row:has(.time-task-name:text-is("${otsikko}"))
     Mene Time-sivulle
@@ -178,8 +178,8 @@ Ajastimen vaihto toiseen tehtävään tallentaa edellisen ajan
     ...    aika (2 min), ja ajastin jatkuu toisella tehtävällä. Pysäytyksen jälkeen
     ...    toiselle tehtävälle tallentuu oma aikansa (1 min).
     [Tags]    api
-    ${eka_id}=    Luo Tehtava    ${ETULIITE} vaihto eka
-    ${toka_id}=    Luo Tehtava    ${ETULIITE} vaihto toka
+    ${eka_id}=    Luo Tehtava Rajapinnalla    ${ETULIITE} vaihto eka
+    ${toka_id}=    Luo Tehtava Rajapinnalla    ${ETULIITE} vaihto toka
     ${nyt}=    Nykyhetki Millisekunteina
     ${alku}=    Evaluate    ${nyt} - 120000
     ${runko}=    Create Dictionary    taskId=${eka_id}    projectId=${PROJEKTI_ID}    now=${alku}
@@ -231,18 +231,17 @@ No project -valinta tallentuu Time-sivulla
 
 *** Keywords ***
 Valmistele Ajanseurantatestit
-    [Documentation]    Kirjautuu testitunnuksella ja luo testiprojektin ja -tehtävän,
+    [Documentation]    Kirjautuu testitunnuksella ja luo testiprojektin (oletussarakkeet)
+    ...    ja -tehtävän,
     ...    joiden ajastinta testit käyttävät.
     Avaa Selain
     Avaa Uusi Istunto
     Kirjaudu Sisaan
     ${tunniste}=    Generate Random String    6    [LOWER][NUMBERS]
     Set Suite Variable    ${ETULIITE}    Robot ${tunniste}
-    ${runko}=    Create Dictionary    name=${ETULIITE} ajanseuranta
-    ${projekti}=    Tee Kirjautunut Pyynto    POST    /projects    ${runko}
-    Should Be Equal As Integers    ${projekti.status_code}    201
-    Set Suite Variable    ${PROJEKTI_ID}    ${projekti.json()}[_id]
-    ${tehtava_id}=    Luo Tehtava    ${ETULIITE} ajastettava
+    ${projekti_id}=    Luo Projekti Oletussarakkeilla    ${ETULIITE} ajanseuranta
+    Set Suite Variable    ${PROJEKTI_ID}    ${projekti_id}
+    ${tehtava_id}=    Luo Tehtava Rajapinnalla    ${ETULIITE} ajastettava
     Set Suite Variable    ${TEHTAVA_ID}    ${tehtava_id}
     Set Suite Variable    ${TEHTAVAKORTTI}    .task-item:has(h3:text-is("${ETULIITE} ajastettava"))
     Reload
@@ -267,15 +266,6 @@ Mene Time-sivulle
     Wait For Elements State    h1 >> text="Time"    visible    timeout=10s
     Select Options By    id=time-project    value    ${PROJEKTI_ID}
     Wait For Load State    networkidle    timeout=10s
-
-Luo Tehtava
-    [Documentation]    Luo testiprojektiin tehtävän rajapinnan kautta ja palauttaa sen
-    ...    tunnisteen.
-    [Arguments]    ${otsikko}
-    ${runko}=    Create Dictionary    title=${otsikko}    projectId=${PROJEKTI_ID}
-    ${vastaus}=    Tee Kirjautunut Pyynto    POST    /tasks    ${runko}
-    Should Be Equal As Integers    ${vastaus.status_code}    201
-    RETURN    ${vastaus.json()}[_id]
 
 Nykyhetki Millisekunteina
     [Documentation]    Palauttaa nykyhetken millisekunteina, samassa muodossa kuin
