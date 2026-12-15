@@ -108,6 +108,10 @@ Suojatut reitit vaativat kirjautumisen
     PATCH     /calendar-events/${OLEMATON_ID}
     DELETE    /calendar-events/${OLEMATON_ID}
     GET       /calendar/items
+    # Ilmoitukset
+    GET       /notifications
+    POST      /notifications/check
+    PATCH     /notifications/read
     # AI Assistant
     GET       /ai/conversations
     POST      /ai/conversations
@@ -147,6 +151,7 @@ Väärennetty tunniste hylätään
     GET    /files
     GET    /calendar-events
     GET    /calendar/items
+    GET    /notifications
     GET    /ai/conversations
 
 Oikealla tunnisteella pääsee rajapintaan

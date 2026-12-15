@@ -126,7 +126,10 @@ Varmista Etta Tili On Poistettu
 Hae Kirjautumistunniste
     [Documentation]    Hakee kirjautuneen käyttäjän tunnisteen (JWT) suoraan Clerkiltä
     ...    selaimen sisältä. Tunniste on lyhytikäinen, joten se haetaan aina juuri ennen
-    ...    rajapintakutsua. Vaatii, että selaimessa on kirjautunut käyttäjä.
+    ...    rajapintakutsua. Vaatii, että selaimessa on kirjautunut käyttäjä. Sivun
+    ...    uudelleenlatauksen jälkeen Clerk alustaa istunnon vasta load-tapahtuman
+    ...    jälkeen, joten istuntoa odotetaan ensin.
+    Wait For Function    () => Boolean(window.Clerk && window.Clerk.session)    timeout=20s
     ${tunniste}=    Evaluate JavaScript    ${None}
     ...    async () => await window.Clerk.session.getToken()
     RETURN    ${tunniste}
@@ -255,16 +258,35 @@ Tehtava On Sarakkeessa
 
 Palauta Oletusasetukset
     [Documentation]    Palauttaa aktiivisen käyttäjän asetukset oletuksiin: tumma teema,
-    ...    kaikki AI Assistantin ominaisuudet päällä ja ääni cedar. Käytetään testien
-    ...    alussa ja lopussa, jotta asetuksia muuttava testi ei vaikuta muihin testeihin.
+    ...    kaikki AI Assistantin ominaisuudet päällä, ääni cedar ja ilmoitukset pois
+    ...    päältä oletusvalinnoin. Käytetään testien alussa ja lopussa, jotta asetuksia
+    ...    muuttava testi ei vaikuta muihin testeihin.
     ${ominaisuudet}=    Create Dictionary    calendar=${True}    timer=${True}    imageGeneration=${True}
     ${avustaja}=    Create Dictionary    capabilities=${ominaisuudet}    voice=cedar
     ${ai}=    Create Dictionary    assistant=${avustaja}
     ${ulkoasu}=    Create Dictionary    theme=dark
-    ${runko}=    Create Dictionary    appearance=${ulkoasu}    ai=${ai}
+    ${ilmoitukset}=    Ilmoitusten Oletusasetukset
+    ${runko}=    Create Dictionary    appearance=${ulkoasu}    ai=${ai}    notifications=${ilmoitukset}
     ${vastaus}=    Tee Kirjautunut Pyynto    PUT    /settings    ${runko}
     Should Be Equal As Integers    ${vastaus.status_code}    200
     ...    msg=Asetusten palautus palautti ${vastaus.status_code}: ${vastaus.text}
+
+Ilmoitusten Oletusasetukset
+    [Documentation]    Palauttaa ilmoitusasetusten oletukset sanakirjana: ilmoitukset pois
+    ...    päältä, jokainen tyyppi päällä ja oletusvalinnat (eräpäivänä, 15 minuuttia
+    ...    ennen alkua ja 2 tunnin jälkeen).
+    ${oletukset}=    Evaluate
+    ...    {'enabled': False, 'taskDue': {'enabled': True, 'timing': 'sameDay'}, 'eventStart': {'enabled': True, 'leadMinutes': 15}, 'longTimer': {'enabled': True, 'afterHours': 2}}
+    RETURN    ${oletukset}
+
+Palauta Ilmoitusasetukset
+    [Documentation]    Palauttaa aktiivisen käyttäjän ilmoitusasetukset oletuksiin
+    ...    muuttamatta muita asetuksia.
+    ${ilmoitukset}=    Ilmoitusten Oletusasetukset
+    ${runko}=    Create Dictionary    notifications=${ilmoitukset}
+    ${vastaus}=    Tee Kirjautunut Pyynto    PUT    /settings    ${runko}
+    Should Be Equal As Integers    ${vastaus.status_code}    200
+    ...    msg=Ilmoitusasetusten palautus palautti ${vastaus.status_code}: ${vastaus.text}
 
 Palauta Nakymavalinnat
     [Documentation]    Palauttaa tietokantaan tallennetut näkymävalinnat oletuksiin:

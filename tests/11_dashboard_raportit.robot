@@ -426,12 +426,23 @@ Mene Dashboardille
     Wait For Elements State    h1 >> text="Dashboard"    visible    timeout=10s
 
 Avaa Raportti
-    [Documentation]    Avaa Reports-sivun ja valitsee annetun projektin.
+    [Documentation]    Avaa Reports-sivun ja valitsee annetun projektin. Sivu lataa
+    ...    tallennetun projektivalintansa rajapinnasta, ja jos se valmistuu vasta testin
+    ...    valinnan jälkeen, se korvaa valinnan. Siksi valinta tehdään sivun latauduttua ja
+    ...    tarkistetaan, että se pysyy, tarvittaessa uudelleen.
     [Arguments]    ${projekti_id}
     Click    .sidebar-item >> text="Reports"
     Wait For Elements State    h1 >> text="Reports"    visible    timeout=10s
+    Run Keyword And Ignore Error    Wait For Load State    networkidle    timeout=10s
+    Wait Until Keyword Succeeds    15s    0.5s    Valitse Raportin Projekti    ${projekti_id}
+
+Valitse Raportin Projekti
+    [Documentation]    Valitsee Reports-sivun projektin, odottaa verkon rauhoittumista ja
+    ...    tarkistaa, että valinta on yhä annettu projekti.
+    [Arguments]    ${projekti_id}
     Select Options By    id=reports-project    value    ${projekti_id}
-    Wait For Load State    networkidle    timeout=10s
+    Run Keyword And Ignore Error    Wait For Load State    networkidle    timeout=5s
+    Get Selected Options    id=reports-project    value    ==    ${projekti_id}
 
 Varmista Widget Dashboardilla
     [Documentation]    Lisää widgetin kirjastosta, jos se ei ole valmiiksi dashboardilla.

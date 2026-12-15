@@ -2,7 +2,7 @@
 
 Tämä testipaketti testaa Kreniter Mind -sovellusta automaattisesti. Testit käyttävät sovellusta selaimessa kuten oikea käyttäjä ja lähettävät pyyntöjä suoraan backendin rajapintaan. Jokaisen testin TC-numero vastaa testaussuunnitelman testitapausta.
 
-Testipaketissa on 15 testijoukkoa ja 223 testiä. Normaaliajossa ajetaan 222 testiä, ja pyyntörajatesti (TC03-018) ajetaan erikseen.
+Testipaketissa on 15 testijoukkoa ja 238 testiä. Normaaliajossa ajetaan 237 testiä, ja pyyntörajatesti (TC03-018) ajetaan erikseen.
 
 ## Testijoukot
 
@@ -22,9 +22,9 @@ Testipaketissa on 15 testijoukkoa ja 223 testiä. Normaaliajossa ajetaan 222 tes
 | 12_ai_assistentti | AI Assistantin rajat, vahvistukset, eristys ja käyttöliittymä | TC11-001–011, TC11-017–021 | 16 |
 | 13_saavutettavuus | Saavutettavuus, responsiivisuus, näppäimistö ja mobiilivalikko | TC13-001–007, TC13-013, TC13-015 | 9 |
 | 14_tehtavataulu | Muokattavan tehtävätaulun sarakkeet: oletussarakkeet, omat sarakkeet, tyhjä taulu, lisäys, muokkaus, poisto, järjestys ja sarakkeen status | TC05-018–034 | 17 |
-| 15_asetukset | Settings-sivu: teema, asetusten rajapinta ja validointi, AI-ominaisuudet ja ääni, About, kalenterin ja Filesin tallennetut valinnat, omien tietojen lataus ja poisto, eristys ja datareittien pyyntöraja | TC15-001–022 | 22 |
+| 15_asetukset | Settings-sivu: teema, asetusten rajapinta ja validointi, AI-ominaisuudet ja ääni, About, kalenterin ja Filesin tallennetut valinnat, omien tietojen lataus ja poisto, eristys ja datareittien pyyntöraja sekä ilmoitukset: asetukset ja validointi, kellokuvake ja lista, ilmoitusten syntyminen vain kerran, luetuksi merkintä, eristys ja poisto | TC15-001–022, TC15-029–043 | 37 |
 
-Testitapaukset, jotka tehdään käsin tai muilla työkaluilla, ovat testaussuunnitelmassa ja Excel-taulukossa.
+Testitapaukset, jotka tehdään käsin tai muilla työkaluilla, ovat testaussuunnitelmassa ja Excel-taulukossa. Ilmoituksista käsin tehdään selaimen lupakysely, Windowsin ilmoitus, pitkän ajastimen ilmoitus, usean välilehden käytös ja selaimen ollessa kiinni ohitettu muistutus (TC15-044–048).
 
 ## Kansiorakenne
 
@@ -124,6 +124,7 @@ python -m robot --include hidas tests/04_injektiot_validointi_api.robot
 | tietoturva | Testi testaa tietoturvaa |
 | ai | Testi tekee oikean OpenAI-kutsun ja maksaa |
 | hidas | Pyyntörajatesti, ajetaan erikseen backendin oletusrajoilla |
+| ilmoitukset | Testi koskee ilmoituksia tai ilmoitusasetuksia (testijoukko 15) |
 
 ## Tulokset
 
@@ -141,7 +142,9 @@ Seuraava ajo kirjoittaa tiedostojen päälle. Kun testi löytää virheen, talle
 - Testit poistavat luomansa tiedot lopuksi.
 - Testijoukot 01, 03, 12 ja 15 luovat väliaikaisia testikäyttäjiä ja poistavat ne lopuksi. Datan poistoa (Settings > Data) ajetaan vain testijoukon 15 omalla testikäyttäjällä, ei koskaan vakiotestitilillä.
 - Dashboardin alkuperäinen asettelu palautetaan testijoukkojen 10 ja 11 jälkeen.
-- Asetukset ja näkymävalinnat tallentuvat tietokantaan ja säilyvät uudessa selainistunnossa. Niitä muuttavat testit palauttavat oletukset: tumma teema, kaikki AI-ominaisuudet päällä, ääni cedar, kalenterin kuukausinäkymä ja tyhjä Filesin projektivalinta.
+- Asetukset ja näkymävalinnat tallentuvat tietokantaan ja säilyvät uudessa selainistunnossa. Niitä muuttavat testit palauttavat oletukset: tumma teema, kaikki AI-ominaisuudet päällä, ääni cedar, ilmoitukset pois päältä, kalenterin kuukausinäkymä ja tyhjä Filesin projektivalinta.
+- Ilmoitustestit tuottavat ilmoitukset testijoukon 15 omalle testikäyttäjälle. Vakiotestitilille syntyy vain eristystestin (TC15-040) yksi ilmoitus, joka merkitään luetuksi. Ilmoituksia ei voi poistaa rajapinnasta, vaan sovellus poistaa ne itse 30 päivän jälkeen.
+- Tehtävän eräpäivä-ilmoitukset annetaan vasta klo 9.00 alkaen (Helsingin aikaa). Ennen sitä TC15-034 ohitetaan ja TC15-039 testaa vain kalenteri-ilmoituksen.
 
 Jos testi kaatuu kesken, raporttiin tulee varoitus siitä, mitä jäi poistamatta. Poista jäänteet silloin käsin:
 - testikäyttäjät (`robotti+clerk_test_...`) Clerkin hallintapaneelista
@@ -162,7 +165,7 @@ Jos testi kaatuu kesken, raporttiin tulee varoitus siitä, mitä jäi poistamatt
 
 Tämä testipaketti kattaa testauksen ensimmäisen vaiheen eli sovelluksen nykyiset toiminnot. Kun sovelluksen loput toiminnot valmistuvat, testaussuunnitelma päivitetään ja testipakettiin lisätään testit seuraaville:
 
-- **Settings-sivu:** kieli ja ilmoitukset (teema, AI-asetukset, omien tietojen lataus ja poisto sekä versiotiedot ovat testijoukossa 15)
+- **Settings-sivu:** kieli (teema, ilmoitukset, AI-asetukset, omien tietojen lataus ja poisto sekä versiotiedot ovat testijoukossa 15)
 - **Vaalea väriteema:** näkymien ja kontrastin tarkistus käsin (TC15-023)
 - **Coding AI:** toiminnot, rajat, vahvistukset ja käyttäjien välinen eristys
 - **Electron-työpöytäsovellus:** asennus, kirjautuminen, toiminta ja päivitykset
