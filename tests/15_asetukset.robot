@@ -516,7 +516,8 @@ Toisen käyttäjän tiedot eivät näy latauksessa eivätkä poistu
 Datan lataus- ja poistoraja palauttaa 429
     [Documentation]    TC15-018. Odotettu tulos: datan lataus ja poisto jakavat saman
     ...    pyyntörajan (oletus 5 tunnissa, RATE_LIMIT_DATA_MAX). Raja luetaan
-    ...    RateLimit-Policy-otsakkeesta. Kun raja täyttyy, lataus ja poisto vastaavat
+    ...    RateLimit-Policy- ja RateLimit-otsakkeiden tiukimmasta politiikasta, koska
+    ...    otsakkeissa on myös yleisen pyyntörajan politiikka. Kun raja täyttyy, lataus ja poisto vastaavat
     ...    429 ja viestillä "Too many requests. Please try again later.", ja Settings-
     ...    sivu näyttää latausvirheen. Yhteenveto toimii edelleen. Testi käyttää
     ...    käyttäjää C, jonka data on jo poistettu, ja ohitetaan, jos raja on yli 20.
@@ -524,9 +525,8 @@ Datan lataus- ja poistoraja palauttaa 429
     Vaihda Kayttajaan    C
     ${vastaus}=    Tee Kirjautunut Pyynto    GET    /data/export
     IF    ${vastaus.status_code} == 200
-        ${raja}=    Lue Rajaotsake    ${vastaus}    RateLimit-Policy    q
+        ${raja}    ${jaljella}=    Lue Tiukin Raja    ${vastaus}
         Skip If    ${raja} > 20    Datareittien raja on ${raja}, testi vaatii enintään 20
-        ${jaljella}=    Lue Rajaotsake    ${vastaus}    RateLimit    r
         Log    Raja ${raja}, jäljellä ${jaljella}
         FOR    ${i}    IN RANGE    ${jaljella}
             ${vastaus}=    Tee Kirjautunut Pyynto    GET    /data/export
@@ -859,14 +859,23 @@ Lue Zipista
     ${sisalto}=    Evaluate    zipfile.ZipFile($zip).read($nimi).decode('utf-8')    modules=zipfile
     RETURN    ${sisalto}
 
-Lue Rajaotsake
-    [Documentation]    Lukee pyyntörajan otsakkeesta (draft-8) annetun parametrin arvon,
-    ...    esim. RateLimit-Policy: "5-in-1hr"; q=5; w=3600 -> q = 5.
-    [Arguments]    ${vastaus}    ${otsake}    ${parametri}
-    ${arvo}=    Evaluate
-    ...    int(re.search(r'\\b' + $parametri + r'=(\\d+)', $vastaus.headers[$otsake]).group(1))
+Lue Tiukin Raja
+    [Documentation]    Lukee vastauksen pyyntörajaotsakkeista (draft-8) tiukimman rajan ja
+    ...    palauttaa sen koon ja jäljellä olevat pyynnöt listana [q, r]. Otsakkeissa on
+    ...    jokaisen reitin rajoittimen politiikka pilkulla erotettuna, esim.
+    ...    RateLimit-Policy: "100000-in-15min"; q=100000; w=900, "5-in-1hr"; q=5; w=3600
+    ...    ja RateLimit: "100000-in-15min"; r=99955; t=894, "5-in-1hr"; r=4; t=3600.
+    [Arguments]    ${vastaus}
+    ${politiikat}=    Evaluate
+    ...    [(n, int(q)) for n, q in re.findall(r'"([^"]+)";\\s*q=(\\d+)', $vastaus.headers['RateLimit-Policy'])]
     ...    modules=re
-    RETURN    ${arvo}
+    Should Not Be Empty    ${politiikat}    msg=Vastauksessa ei ole RateLimit-Policy-otsaketta
+    ${tiukin}=    Evaluate    min($politiikat, key=lambda p: p[1])
+    ${jaljella}=    Evaluate
+    ...    int(re.search(r'"' + re.escape($tiukin[0]) + r'";\\s*r=(\\d+)', $vastaus.headers['RateLimit']).group(1))
+    ...    modules=re
+    ${tulos}=    Create List    ${tiukin}[1]    ${jaljella}
+    RETURN    ${tulos}
 
 Vastaus On WAV-aani
     [Documentation]    Tarkistaa, että vastaus on onnistunut WAV-ääni: 200, Content-Type
