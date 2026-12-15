@@ -9,7 +9,9 @@ Documentation    Testijoukko 10: Kalenteri ja aikajana.
 ...    piiloudu "+N more" -tekstin taakse. Dashboardin alkuperäinen asettelu
 ...    palautetaan testien jälkeen.
 ...    Tehtävän tila on sen sarake, ja testiprojektit luodaan oletussarakkeilla To Do,
-...    Doing ja Done.
+...    Doing ja Done. Kalenterin näkymä tallentuu tietokantaan ja säilyy uudessa
+...    selainistunnossa, ja myös dashboardin kalenteriwidget käyttää sitä. Siksi
+...    näkymä asetetaan kuukausinäkymäksi testien alussa ja lopussa.
 ...    Kattaa testitapaukset TC09-001 - TC09-004, TC09-007 - TC09-016 ja
 ...    TC09-018 - TC09-020.
 ...    Esivaatimus: .env-tiedoston testitili on luotu sovellukseen.
@@ -190,7 +192,8 @@ Kalenteriwidget näyttää päivän merkinnät ja merkintää voi muokata ja poi
     [Documentation]    TC09-014. Odotettu tulos: dashboardin kalenteriwidget näyttää
     ...    tämän päivän merkinnän ja tehtävän. Merkinnän voi avata widgetistä
     ...    muokattavaksi, ja muokattu otsikko näkyy widgetissä. Merkinnän voi poistaa
-    ...    widgetistä, jolloin se katoaa.
+    ...    widgetistä, jolloin se katoaa. Widget näyttää tallennetun näkymän, joka on
+    ...    testijoukon alussa asetettu kuukausinäkymäksi.
     [Tags]    selain
     ${tanaan}=    Evaluate    datetime.date.today().isoformat()    modules=datetime
     ${otsikko}=    Set Variable    ${ETULIITE} widgetmerkintä
@@ -322,10 +325,12 @@ Kalenterin ja Timelinen tooltip näyttävät tehtävän sarakkeen
 Valmistele Kalenteritestit
     [Documentation]    Kirjautuu testitunnuksella, tallentaa dashboardin alkuperäisen
     ...    asettelun, luo ajolle satunnaisen etuliitteen ja testiprojektin
-    ...    oletussarakkeilla.
+    ...    oletussarakkeilla. Tallennetut näkymävalinnat palautetaan oletuksiin, jotta
+    ...    kalenteri ja kalenteriwidget avautuvat kuukausinäkymään.
     Avaa Selain
     Avaa Uusi Istunto
     Kirjaudu Sisaan
+    Palauta Nakymavalinnat
     ${asettelu}=    Tee Kirjautunut Pyynto    GET    /dashboard-layout
     Set Suite Variable    ${ALKUPERAINEN_ASETTELU}    ${asettelu.json()}
     ${tunniste}=    Generate Random String    6    [LOWER][NUMBERS]
@@ -414,7 +419,7 @@ Siivoa Kalenteritestit
     [Documentation]    Poistaa tämän ajon kalenterimerkinnät vuodelta 2026 ja kuluvalta
     ...    vuodelta (widgettitesti luo merkinnän tälle päivälle), tämän ajon projektit
     ...    tehtävineen (tehtävän poisto poistaa myös sen aikakirjaukset) ja palauttaa
-    ...    dashboardin alkuperäisen asettelun.
+    ...    dashboardin alkuperäisen asettelun ja näkymävalinnat.
     Poista Ajon Merkinnat Aikavalilta    2026-01-01    2026-12-31
     ${vuosi}=    Evaluate    datetime.date.today().year    modules=datetime
     IF    ${vuosi} != 2026
@@ -434,4 +439,5 @@ Siivoa Kalenteritestit
     END
     Run Keyword And Ignore Error
     ...    Tee Kirjautunut Pyynto    PUT    /dashboard-layout    ${ALKUPERAINEN_ASETTELU}
+    Run Keyword And Ignore Error    Palauta Nakymavalinnat
     Close Browser

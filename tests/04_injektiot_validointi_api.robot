@@ -507,7 +507,8 @@ Vastaus Ei Paljasta Sisaisia Tietoja
 Siivoa Validointitestit
     [Documentation]    Poistaa testien luomat tiedot käänteisessä järjestyksessä, jotta
     ...    alatehtävät, tiedostot ja muistiinpanot poistuvat ennen kansioita ja
-    ...    projekteja, ja lopuksi XSS-projektin tehtävineen.
+    ...    projekteja, ja lopuksi XSS-projektin tehtävineen. Lopuksi palautetaan
+    ...    tietokantaan tallentuneet näkymävalinnat (kalenteri ja Files) oletuksiin.
     Reverse List    ${LUODUT}
     FOR    ${polku}    IN    @{LUODUT}
         Run Keyword And Ignore Error    Tee Kirjautunut Pyynto    DELETE    ${polku}
@@ -517,4 +518,5 @@ Siivoa Validointitestit
         Run Keyword And Ignore Error    Tee Kirjautunut Pyynto    DELETE    /tasks/${tehtava}[_id]
     END
     Run Keyword And Ignore Error    Tee Kirjautunut Pyynto    DELETE    /projects/${XSS_PROJEKTI_ID}
+    Run Keyword And Ignore Error    Palauta Nakymavalinnat
     Close Browser

@@ -42,7 +42,8 @@ Tyhjä viesti hylätään
 
 Liian pitkä puhe- ja kuvasyöte hylätään
     [Documentation]    TC11-003. Odotettu tulos: yli 4096 merkin puheteksti ja yli 4000
-    ...    merkin kuvakehote hylätään vastauksella 400.
+    ...    merkin kuvakehote hylätään vastauksella 400, kun kuvien generointi on
+    ...    asetuksissa päällä (pois päältä kuvareitti vastaa 403, ks. TC15-007).
     [Tags]    api
     Vaihda Kayttajaan    A
     ${puhe}=    Evaluate    "a" * 4097
@@ -289,17 +290,19 @@ Vahvistuskortin Confirm ja Cancel käyttöliittymässä
 
 AI:n sarakkeen luonti tehdään vasta vahvistuksesta
     [Documentation]    TC11-021. Maksullinen. Odotettu tulos: kun AI:ta pyydetään lisäämään
-    ...    testiprojektin tehtävätaululle sarake, sitä ei luoda ennen vahvistusta.
+    ...    testiprojektin tehtävätaululle sarake (nimi, status ja sijainti annettu), sitä
+    ...    ei luoda ennen vahvistusta.
     ...    Vahvistuksen jälkeen sarake on projektin taululla annetulla nimellä.
     [Tags]    ai
     Vaihda Kayttajaan    A
     ${sarake}=    Set Variable    ${ETULIITE} tarkastus
     ${pyynto}=    Catenate
     ...    Lisää projektin "${PROJEKTIN_NIMI}" tehtävätaululle uusi sarake nimeltä
-    ...    "${sarake}" In progress -statukseen. Väri saa olla oletus.
+    ...    "${sarake}" In progress -statukseen. Sijainti: heti Doing-sarakkeen jälkeen,
+    ...    ennen Done-saraketta. Väri saa olla oletus.
     ...    Kaikki tiedot ovat tässä, joten ehdota sarakkeen luontia suoraan.
     ${toiminto_id}=    Pyyda AI:lta Toiminto    ${pyynto}
-    ...    Kyllä, lisää sarake näillä tiedoilla.
+    ...    Kyllä, lisää sarake Doing-sarakkeen jälkeen näillä tiedoilla.
     ${sarakkeet}=    Hae Taulun Sarakkeet    ${PROJEKTI_ID}
     ${nimet}=    Evaluate    [s['name'] for s in $sarakkeet]
     Should Not Contain    ${nimet}    ${sarake}    msg=Sarake luotiin ilman vahvistusta
@@ -316,12 +319,14 @@ Valmistele AI-testit
     ...    siivousta varten, luo testiprojektin (oletussarakkeet) ja AI-keskustelun ja rekisteröi
     ...    käyttäjän B toiseen selainistuntoon. Käyttäjälle B luodaan projekti, jonka
     ...    nimeä AI ei saa paljastaa käyttäjälle A. Keskustelun luonti ei tee
-    ...    OpenAI-kutsua.
+    ...    OpenAI-kutsua. Käyttäjän A asetukset palautetaan oletuksiin (kaikki AI-ominaisuudet
+    ...    päällä), koska pois kytketyt ominaisuudet estäisivät testattavat toiminnot.
     Avaa Selain
     ${konteksti_a}=    New Context    viewport={'width': 1280, 'height': 900}
     New Page    ${URL}
     Kirjaudu Sisaan
     Set Suite Variable    ${KONTEKSTI_A}    ${konteksti_a}
+    Palauta Oletusasetukset
     ${tunniste}=    Generate Random String    6    [LOWER][NUMBERS]
     Set Suite Variable    ${ETULIITE}    Robot ${tunniste}
     ${tunnisteet}=    Keskustelujen Tunnisteet

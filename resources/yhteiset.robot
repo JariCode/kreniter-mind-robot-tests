@@ -253,6 +253,30 @@ Tehtava On Sarakkeessa
     ...    msg=Tehtävä ei ole sarakkeessa ${sarake}
     RETURN    ${vastaus.json()}
 
+Palauta Oletusasetukset
+    [Documentation]    Palauttaa aktiivisen käyttäjän asetukset oletuksiin: tumma teema,
+    ...    kaikki AI Assistantin ominaisuudet päällä ja ääni cedar. Käytetään testien
+    ...    alussa ja lopussa, jotta asetuksia muuttava testi ei vaikuta muihin testeihin.
+    ${ominaisuudet}=    Create Dictionary    calendar=${True}    timer=${True}    imageGeneration=${True}
+    ${avustaja}=    Create Dictionary    capabilities=${ominaisuudet}    voice=cedar
+    ${ai}=    Create Dictionary    assistant=${avustaja}
+    ${ulkoasu}=    Create Dictionary    theme=dark
+    ${runko}=    Create Dictionary    appearance=${ulkoasu}    ai=${ai}
+    ${vastaus}=    Tee Kirjautunut Pyynto    PUT    /settings    ${runko}
+    Should Be Equal As Integers    ${vastaus.status_code}    200
+    ...    msg=Asetusten palautus palautti ${vastaus.status_code}: ${vastaus.text}
+
+Palauta Nakymavalinnat
+    [Documentation]    Palauttaa tietokantaan tallennetut näkymävalinnat oletuksiin:
+    ...    kalenterin kuukausinäkymä ja Filesin projektivalinta tyhjäksi. Valinnat
+    ...    säilyvät uudessa selainistunnossa, joten testien pitää nollata ne itse.
+    ${runko}=    Create Dictionary    view=month
+    ${vastaus}=    Tee Kirjautunut Pyynto    PUT    /calendar-view    ${runko}
+    Should Be Equal As Integers    ${vastaus.status_code}    200
+    ${runko}=    Create Dictionary    selectedProjectId=${None}
+    ${vastaus}=    Tee Kirjautunut Pyynto    PUT    /files-view    ${runko}
+    Should Be Equal As Integers    ${vastaus.status_code}    200
+
 Poista Projekti Tehtavineen
     [Documentation]    Poistaa projektin tehtävät ja sen jälkeen projektin, jolloin myös
     ...    projektin sarakkeet poistuvat. Tehtävät poimitaan projektin tunnisteen

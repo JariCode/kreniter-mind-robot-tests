@@ -2,7 +2,7 @@
 
 Tämä testipaketti testaa Kreniter Mind -sovellusta automaattisesti. Testit käyttävät sovellusta selaimessa kuten oikea käyttäjä ja lähettävät pyyntöjä suoraan backendin rajapintaan. Jokaisen testin TC-numero vastaa testaussuunnitelman testitapausta.
 
-Testipaketissa on 14 testijoukkoa ja 201 testiä. Normaaliajossa ajetaan 200 testiä, ja pyyntörajatesti (TC03-018) ajetaan erikseen.
+Testipaketissa on 15 testijoukkoa ja 223 testiä. Normaaliajossa ajetaan 222 testiä, ja pyyntörajatesti (TC03-018) ajetaan erikseen.
 
 ## Testijoukot
 
@@ -22,6 +22,7 @@ Testipaketissa on 14 testijoukkoa ja 201 testiä. Normaaliajossa ajetaan 200 tes
 | 12_ai_assistentti | AI Assistantin rajat, vahvistukset, eristys ja käyttöliittymä | TC11-001–011, TC11-017–021 | 16 |
 | 13_saavutettavuus | Saavutettavuus, responsiivisuus, näppäimistö ja mobiilivalikko | TC13-001–007, TC13-013, TC13-015 | 9 |
 | 14_tehtavataulu | Muokattavan tehtävätaulun sarakkeet: oletussarakkeet, omat sarakkeet, tyhjä taulu, lisäys, muokkaus, poisto, järjestys ja sarakkeen status | TC05-018–034 | 17 |
+| 15_asetukset | Settings-sivu: teema, asetusten rajapinta ja validointi, AI-ominaisuudet ja ääni, About, kalenterin ja Filesin tallennetut valinnat, omien tietojen lataus ja poisto, eristys ja datareittien pyyntöraja | TC15-001–022 | 22 |
 
 Testitapaukset, jotka tehdään käsin tai muilla työkaluilla, ovat testaussuunnitelmassa ja Excel-taulukossa.
 
@@ -35,7 +36,7 @@ kreniter-mind-tests/
     tests/
         01_kirjautuminen.robot
         ...
-        14_tehtavataulu.robot
+        15_asetukset.robot
     .env                  omat asetukset ja tunnukset (ei Gitissä)
     .env.example          mallipohja .env-tiedostolle
     README.md
@@ -76,14 +77,14 @@ Kopioi `.env.example` nimelle `.env` ja täytä arvot. Testit pysähtyvät heti,
 1. **Vakiotestitili.** Luo sovellukseen tili `.env`:n tunnuksilla. Sähköpostiosoitteessa pitää olla `+clerk_test`, esim. `robotti+clerk_test@example.com`.
 2. **Clerkin kehitysinstanssi.** Kytke pois Bot sign-up protection ja Device Trust (Clerk → Protect → Rules). Tuotannossa ne pidetään päällä.
 3. **Testitietokanta.** Paikallisen backendin ja Renderin backendin `MONGODB_URI` osoittaa testitietokantaan.
-4. **Pyyntörajat.** Rajoja ei muuteta sovelluksen koodiin. Backend lukee ne käynnistyessään ympäristömuuttujista `RATE_LIMIT_GENERAL_MAX` ja `RATE_LIMIT_AI_MAX`. Paikallinen `run-tests.sh` (ei Gitissä) asettaa korotetut rajat itse.
+4. **Pyyntörajat.** Rajoja ei muuteta sovelluksen koodiin. Backend lukee ne käynnistyessään ympäristömuuttujista `RATE_LIMIT_GENERAL_MAX`, `RATE_LIMIT_AI_MAX` ja `RATE_LIMIT_DATA_MAX`. Paikallinen `run-tests.sh` (ei Gitissä) asettaa korotetut yleis- ja AI-rajat itse. Datan lataus- ja poistorajaa (`RATE_LIMIT_DATA_MAX`, oletus 5 tunnissa) ei koroteta: TC15-018 testaa sitä ja ohitetaan, jos raja on yli 20. Testijoukko 15 käyttää datatesteissä aina uutta käyttäjää, joten oletusraja riittää.
 5. **Käynnistä frontend ja backend** omalla koneella. `run-tests.sh` käynnistää ne itse. Jos käynnistät backendin ilman skriptiä, anna korotetut rajat käynnistyskomennossa:
 
 ```
 RATE_LIMIT_GENERAL_MAX=100000 RATE_LIMIT_AI_MAX=100000 npm start
 ```
 
-6. **Käynnistä Render**, jos ajat testijoukot 01, 02, 03 tai 12. Ne poistavat testikäyttäjiä, ja poisto kulkee Clerkin webhookin kautta Renderin backendille. Tarkista Clerkin hallintapaneelista, että webhook-endpoint on käytössä.
+6. **Käynnistä Render**, jos ajat testijoukot 01, 02, 03, 12 tai 15. Ne poistavat testikäyttäjiä, ja poisto kulkee Clerkin webhookin kautta Renderin backendille. Tarkista Clerkin hallintapaneelista, että webhook-endpoint on käytössä.
 7. **Käynnistä backend uudelleen** ennen koko paketin ajoa, jotta pyyntörajat nollautuvat.
 
 ## Testien ajaminen
@@ -138,8 +139,9 @@ Seuraava ajo kirjoittaa tiedostojen päälle. Kun testi löytää virheen, talle
 
 - Jokainen ajo käyttää satunnaista etuliitettä (esim. "Robot k3x9pq"), joten testien tiedot erottuvat toisistaan.
 - Testit poistavat luomansa tiedot lopuksi.
-- Testijoukot 01, 03 ja 12 luovat väliaikaisia testikäyttäjiä ja poistavat ne lopuksi.
+- Testijoukot 01, 03, 12 ja 15 luovat väliaikaisia testikäyttäjiä ja poistavat ne lopuksi. Datan poistoa (Settings > Data) ajetaan vain testijoukon 15 omalla testikäyttäjällä, ei koskaan vakiotestitilillä.
 - Dashboardin alkuperäinen asettelu palautetaan testijoukkojen 10 ja 11 jälkeen.
+- Asetukset ja näkymävalinnat tallentuvat tietokantaan ja säilyvät uudessa selainistunnossa. Niitä muuttavat testit palauttavat oletukset: tumma teema, kaikki AI-ominaisuudet päällä, ääni cedar, kalenterin kuukausinäkymä ja tyhjä Filesin projektivalinta.
 
 Jos testi kaatuu kesken, raporttiin tulee varoitus siitä, mitä jäi poistamatta. Poista jäänteet silloin käsin:
 - testikäyttäjät (`robotti+clerk_test_...`) Clerkin hallintapaneelista
@@ -160,9 +162,9 @@ Jos testi kaatuu kesken, raporttiin tulee varoitus siitä, mitä jäi poistamatt
 
 Tämä testipaketti kattaa testauksen ensimmäisen vaiheen eli sovelluksen nykyiset toiminnot. Kun sovelluksen loput toiminnot valmistuvat, testaussuunnitelma päivitetään ja testipakettiin lisätään testit seuraaville:
 
-- **Settings-sivu:** teema, kieli, ilmoitukset, AI-asetukset, omien tietojen lataus ja versiotiedot
-- **Vaalea väriteema:** näkymät ja saavutettavuus myös vaalealla teemalla
+- **Settings-sivu:** kieli ja ilmoitukset (teema, AI-asetukset, omien tietojen lataus ja poisto sekä versiotiedot ovat testijoukossa 15)
+- **Vaalea väriteema:** näkymien ja kontrastin tarkistus käsin (TC15-023)
 - **Coding AI:** toiminnot, rajat, vahvistukset ja käyttäjien välinen eristys
 - **Electron-työpöytäsovellus:** asennus, kirjautuminen, toiminta ja päivitykset
 
-Uudet testit lisätään olemassa olevien testijoukkojen numerosarjojen perään tai omiksi testijoukoikseen (esim. 14_asetukset). Samalla koko nykyinen testipaketti ajetaan uudelleen, jotta voidaan varmistaa, etteivät uudet toiminnot riko aiemmin toiminutta toiminnallisuutta.
+Uudet testit lisätään olemassa olevien testijoukkojen numerosarjojen perään tai omiksi testijoukoikseen (esim. 16_ilmoitukset). Samalla koko nykyinen testipaketti ajetaan uudelleen, jotta voidaan varmistaa, etteivät uudet toiminnot riko aiemmin toiminutta toiminnallisuutta.

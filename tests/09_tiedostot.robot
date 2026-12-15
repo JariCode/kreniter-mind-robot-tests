@@ -445,7 +445,8 @@ Hae Tiedoston Tunniste
 Siivoa Tiedostotestit
     [Documentation]    Poistaa testiprojektin tiedostot (juurikansio ja rajapinnalla
     ...    kansioihin ladatut) ensin, jotta kansiot ovat tyhjiä, sitten kansiot
-    ...    alikansiot ensin, projektin sekä väliaikaiskansion.
+    ...    alikansiot ensin, projektin sekä väliaikaiskansion. Filesin projektivalinta
+    ...    tallentuu tietokantaan, joten se palautetaan tyhjäksi.
     ${tiedostot}=    Tee Kirjautunut Pyynto    GET    /files?projectId=${PROJEKTI_ID}
     FOR    ${tiedosto}    IN    @{tiedostot.json()}
         Run Keyword And Ignore Error    Tee Kirjautunut Pyynto    DELETE    /files/${tiedosto}[_id]
@@ -462,5 +463,6 @@ Siivoa Tiedostotestit
         Run Keyword And Ignore Error    Tee Kirjautunut Pyynto    DELETE    /folders/${kansio}[_id]
     END
     Run Keyword And Ignore Error    Tee Kirjautunut Pyynto    DELETE    /projects/${PROJEKTI_ID}
+    Run Keyword And Ignore Error    Palauta Nakymavalinnat
     Run Keyword And Ignore Error    Remove Directory    ${TIEDOSTOKANSIO}    recursive=True
     Close Browser

@@ -71,6 +71,12 @@ Suojatut reitit vaativat kirjautumisen
     GET       /users/me
     GET       /dashboard-layout
     PUT       /dashboard-layout
+    # Asetukset ja omat tiedot
+    GET       /settings
+    PUT       /settings
+    GET       /data/summary
+    GET       /data/export
+    DELETE    /data
     # Näkymävalinnat
     GET       /timeline
     PUT       /timeline
@@ -80,6 +86,10 @@ Suojatut reitit vaativat kirjautumisen
     PUT       /time-view
     GET       /reports-view
     PUT       /reports-view
+    GET       /calendar-view
+    PUT       /calendar-view
+    GET       /files-view
+    PUT       /files-view
     # Kansiot
     GET       /folders
     POST      /folders
@@ -108,6 +118,7 @@ Suojatut reitit vaativat kirjautumisen
     POST      /ai/actions/${OLEMATON_ID}/cancel
     POST      /ai/transcribe
     POST      /ai/speech
+    POST      /ai/speech/sample
     POST      /ai/image
 
 Väärennetty tunniste hylätään
@@ -128,6 +139,10 @@ Väärennetty tunniste hylätään
     GET    /tasks-view
     GET    /time-view
     GET    /reports-view
+    GET    /calendar-view
+    GET    /files-view
+    GET    /settings
+    GET    /data/summary
     GET    /folders
     GET    /files
     GET    /calendar-events
