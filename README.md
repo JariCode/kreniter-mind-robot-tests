@@ -2,7 +2,7 @@
 
 Tämä testipaketti testaa Kreniter Mind -sovellusta automaattisesti. Testit käyttävät sovellusta selaimessa kuten oikea käyttäjä ja lähettävät pyyntöjä suoraan backendin rajapintaan. Jokaisen testin TC-numero vastaa testaussuunnitelman testitapausta.
 
-Testipaketissa on 15 testijoukkoa ja 238 testiä. Normaaliajossa ajetaan 237 testiä, ja pyyntörajatesti (TC03-018) ajetaan erikseen.
+Testipaketissa on 15 testijoukkoa ja 254 testiä. Normaaliajossa ajetaan 253 testiä, ja pyyntörajatesti (TC03-018) ajetaan erikseen.
 
 ## Testijoukot
 
@@ -19,12 +19,12 @@ Testipaketissa on 15 testijoukkoa ja 238 testiä. Normaaliajossa ajetaan 237 tes
 | 09_tiedostot | Tiedostot, kansiot, esikatselu, editori, lataus ja siirto | TC08-001–015, TC08-021–023 | 18 |
 | 10_kalenteri | Kalenteri, kalenteriwidget, Timeline-sivu ja -widget | TC09-001–004, TC09-007–016, TC09-018–020 | 17 |
 | 11_dashboard_raportit | Dashboardin widgetit ja raportit | TC10-001–006, TC10-009–027 | 25 |
-| 12_ai_assistentti | AI Assistantin rajat, vahvistukset, eristys ja käyttöliittymä | TC11-001–011, TC11-017–021 | 16 |
+| 12_ai_assistentti | AI Assistantin rajat, vahvistukset, eristys ja käyttöliittymä sekä liitteet ja tiedostojen luku: liitteen validointi, tallennus, latausreitin turvaotsakkeet ja eristys, näkyminen uudelleenlatauksen jälkeen, read_file-työkalu ja keskustelun poisto | TC11-001–011, TC11-017–033 | 28 |
 | 13_saavutettavuus | Saavutettavuus, responsiivisuus, näppäimistö ja mobiilivalikko | TC13-001–007, TC13-013, TC13-015 | 9 |
 | 14_tehtavataulu | Muokattavan tehtävätaulun sarakkeet: oletussarakkeet, omat sarakkeet, tyhjä taulu, lisäys, muokkaus, poisto, järjestys ja sarakkeen status | TC05-018–034 | 17 |
-| 15_asetukset | Settings-sivu: teema, asetusten rajapinta ja validointi, AI-ominaisuudet ja ääni, About, kalenterin ja Filesin tallennetut valinnat, omien tietojen lataus ja poisto, eristys ja datareittien pyyntöraja sekä ilmoitukset: asetukset ja validointi, kellokuvake ja lista, ilmoitusten syntyminen vain kerran, luetuksi merkintä, eristys ja poisto | TC15-001–022, TC15-029–043 | 37 |
+| 15_asetukset | Settings-sivu: teema, asetusten rajapinta ja validointi, AI-ominaisuudet ja ääni, About, kalenterin ja Filesin tallennetut valinnat, omien tietojen lataus ja poisto, eristys ja datareittien pyyntöraja sekä ilmoitukset: asetukset ja validointi, kellokuvake ja lista, ilmoitusten syntyminen vain kerran, luetuksi merkintä, eristys ja poisto. Lisäksi tiedostojen luvun asetus ja sen esto backendissä sekä AI-liitteet datan latauksessa ja poistossa | TC15-001–022, TC15-029–043, TC15-049–052 | 41 |
 
-Testitapaukset, jotka tehdään käsin tai muilla työkaluilla, ovat testaussuunnitelmassa ja Excel-taulukossa. Ilmoituksista käsin tehdään selaimen lupakysely, Windowsin ilmoitus, pitkän ajastimen ilmoitus, usean välilehden käytös ja selaimen ollessa kiinni ohitettu muistutus (TC15-044–048).
+Testitapaukset, jotka tehdään käsin tai muilla työkaluilla, ovat testaussuunnitelmassa ja Excel-taulukossa. Ilmoituksista käsin tehdään selaimen lupakysely, Windowsin ilmoitus, pitkän ajastimen ilmoitus, usean välilehden käytös ja selaimen ollessa kiinni ohitettu muistutus (TC15-044–048). AI Assistantista käsin tehdään generoidun kuvan säilyminen ja lataus (TC11-034), PDF-, Office- ja kuvatiedostojen sekä yli 24 kt:n tekstitiedoston luku (TC11-035) ja liitekorttien ulkoasu (TC11-036). Myös Clerkin istuntotunnisteen kellopoikkeaman sietoraja (30 s) testataan käsin, koska palvelimen kelloa ei voi siirtää testeistä.
 
 ## Kansiorakenne
 
@@ -139,7 +139,7 @@ Seuraava ajo kirjoittaa tiedostojen päälle. Kun testi löytää virheen, talle
 ## Testidata ja siivous
 
 - Jokainen ajo käyttää satunnaista etuliitettä (esim. "Robot k3x9pq"), joten testien tiedot erottuvat toisistaan.
-- Testit poistavat luomansa tiedot lopuksi.
+- Testit poistavat luomansa tiedot lopuksi. AI-liitteet tallentuvat vain oikean AI-viestin mukana, joten tallennettua liitettä tarvitsevat testit ovat maksullisia (tagi ai). Testijoukko 12 poistaa keskustelut liitteineen ja Files-testitiedostot lopuksi.
 - Testijoukot 01, 03, 12 ja 15 luovat väliaikaisia testikäyttäjiä ja poistavat ne lopuksi. Datan poistoa (Settings > Data) ajetaan vain testijoukon 15 omalla testikäyttäjällä, ei koskaan vakiotestitilillä.
 - Dashboardin alkuperäinen asettelu palautetaan testijoukkojen 10 ja 11 jälkeen.
 - Asetukset ja näkymävalinnat tallentuvat tietokantaan ja säilyvät uudessa selainistunnossa. Niitä muuttavat testit palauttavat oletukset: tumma teema, kaikki AI-ominaisuudet päällä, ääni cedar, ilmoitukset pois päältä, kalenterin kuukausinäkymä ja tyhjä Filesin projektivalinta.
@@ -148,7 +148,7 @@ Seuraava ajo kirjoittaa tiedostojen päälle. Kun testi löytää virheen, talle
 
 Jos testi kaatuu kesken, raporttiin tulee varoitus siitä, mitä jäi poistamatta. Poista jäänteet silloin käsin:
 - testikäyttäjät (`robotti+clerk_test_...`) Clerkin hallintapaneelista
-- "Robot ..."-alkuiset projektit (niiden sarakkeet poistuvat projektin mukana), muistiinpanot, kalenterimerkinnät ja AI-keskustelut sovelluksesta
+- "Robot ..."-alkuiset projektit (niiden sarakkeet poistuvat projektin mukana), muistiinpanot, kalenterimerkinnät, Files-tiedostot ja AI-keskustelut sovelluksesta (keskustelun poisto poistaa myös sen liitteet)
 
 ## Yleisimmät ongelmat
 

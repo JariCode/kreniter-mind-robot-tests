@@ -158,6 +158,16 @@ Lataa Tiedosto Rajapinnalla
     ...    data=${kentat}    expected_status=any
     RETURN    ${vastaus}
 
+Tee Liite
+    [Documentation]    Palauttaa AI-viestin liitteen kuten sovellus sen lähettää: nimi ja
+    ...    sisältö base64-data-URL-osoitteena. Sisältö voi olla teksti (UTF-8) tai tavuja.
+    ...    MIME-tyyppi on vain osoitteen osa, sillä palvelin päättää tyypin päätteestä.
+    [Arguments]    ${nimi}    ${sisalto}    ${mime}=text/plain
+    ${liite}=    Evaluate
+    ...    {'name': $nimi, 'data': 'data:' + $mime + ';base64,' + base64.b64encode($sisalto if isinstance($sisalto, bytes) else $sisalto.encode('utf-8')).decode('ascii')}
+    ...    modules=base64
+    RETURN    ${liite}
+
 Tunnisteen Vanhenemisaika
     [Documentation]    Palauttaa kirjautumistunnisteen (JWT) vanhenemisajan sekunteina
     ...    Unix-aikana. Aika luetaan tunnisteen sisällöstä (exp-kenttä).
@@ -262,6 +272,7 @@ Palauta Oletusasetukset
     ...    päältä oletusvalinnoin. Käytetään testien alussa ja lopussa, jotta asetuksia
     ...    muuttava testi ei vaikuta muihin testeihin.
     ${ominaisuudet}=    Create Dictionary    calendar=${True}    timer=${True}    imageGeneration=${True}
+    ...    fileReading=${True}
     ${avustaja}=    Create Dictionary    capabilities=${ominaisuudet}    voice=cedar
     ${ai}=    Create Dictionary    assistant=${avustaja}
     ${ulkoasu}=    Create Dictionary    theme=dark

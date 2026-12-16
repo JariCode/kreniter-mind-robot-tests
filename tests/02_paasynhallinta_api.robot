@@ -124,6 +124,7 @@ Suojatut reitit vaativat kirjautumisen
     POST      /ai/speech
     POST      /ai/speech/sample
     POST      /ai/image
+    GET       /ai-attachments/${OLEMATON_ID}/download
 
 Väärennetty tunniste hylätään
     [Documentation]    TC02-002. Odotettu tulos: väärennetyllä tai muokatulla
@@ -153,6 +154,7 @@ Väärennetty tunniste hylätään
     GET    /calendar/items
     GET    /notifications
     GET    /ai/conversations
+    GET    /ai-attachments/${OLEMATON_ID}/download
 
 Oikealla tunnisteella pääsee rajapintaan
     [Documentation]    TC02-003. Odotettu tulos: kirjautuneen käyttäjän tunnisteella

@@ -16,8 +16,10 @@ Documentation    Testijoukko 15: Asetukset.
 ...    lopuksi. Vakiotestitilin dataa ei poisteta koskaan.
 ...    Datatestit TC15-014 - TC15-018 ajetaan tässä järjestyksessä: TC15-017 käyttää
 ...    TC15-014:n latausta ja TC15-016:n tuloksia, ja TC15-018 käyttää loput
-...    käyttäjän C datapyynnöistä. TC15-041 tarkistaa TC15-016:n poiston
-...    ilmoitusten osalta, joten se on tiedostossa heti TC15-017:n jälkeen.
+...    käyttäjän C datapyynnöistä. TC15-051 lisää käyttäjälle C AI-liitteen heti
+...    TC15-014:n jälkeen ja tarkistaa sen latauksessa. TC15-041 ja TC15-052
+...    tarkistavat TC15-016:n poiston ilmoitusten ja AI-liitteiden osalta, joten ne
+...    ovat tiedostossa TC15-017:n jälkeen.
 ...    Ilmoitukset tuotetaan ja luetaan käyttäjällä C, jolle annetaan selaimen
 ...    ilmoituslupa. Käyttäjää A käytetään vain oletusten tarkistuksessa ja
 ...    eristystestin vastapuolena. Ilmoitusasetuksia muuttavat testit palauttavat
@@ -28,7 +30,10 @@ Documentation    Testijoukko 15: Asetukset.
 ...    erääntyvät tänään tai huomenna (Helsingin aikaa). Tehtävän eräpäivä-ilmoitus
 ...    annetaan vasta klo 9.00 alkaen, joten sitä vaativat osat ohitetaan aiemmin.
 ...    Tagilla ai merkityt testit tekevät oikean OpenAI-kutsun ja maksavat.
-...    Kattaa testitapaukset TC15-001 - TC15-022 ja TC15-029 - TC15-043.
+...    Tiedostojen luvun asetus (TC15-049, TC15-050) estää Files-tiedostojen ja
+...    aiempien liitteiden lukemisen. Viestiin liitetty tiedosto lähetetään aina.
+...    Kattaa testitapaukset TC15-001 - TC15-022, TC15-029 - TC15-043 ja
+...    TC15-049 - TC15-052.
 ...    Esivaatimus: .env-tiedoston testitili on luotu sovellukseen. Käyttäjän C
 ...    poisto vaatii, että Renderin backend on käynnissä (Clerkin webhook).
 Resource    ../resources/yhteiset.robot
@@ -43,6 +48,8 @@ ${RAJAVIESTI}            Too many requests. Please try again later.
 ${KUVAT_POIS_VIESTI}     Image generation is turned off in Settings.
 ${KALENTERI_POIS_VIESTI}    Calendar use is turned off in Settings.
 ${LUKUVIRHE}             Invalid notification IDs
+${TIEDOSTOJEN_LUKU_KUVAUS}
+...    Let the assistant read your Files and files attached earlier in the conversation. Files you attach to a message are always sent with it.
 # Ilmoitukset päällä vain kalenterimerkinnöille viikon ennakkoajalla, jotta aiempien
 # testien tehtävät tai ajastin eivät tuo ylimääräisiä ilmoituksia
 ${VAIN_KALENTERI}
@@ -140,6 +147,7 @@ Asetusten rajapinta hyväksyy osittaiset muutokset
     Should Be Equal    ${s}[ai][assistant][capabilities][timer]    ${False}
     Should Be Equal    ${s}[ai][assistant][capabilities][calendar]    ${True}
     Should Be Equal    ${s}[ai][assistant][capabilities][imageGeneration]    ${True}
+    Should Be Equal    ${s}[ai][assistant][capabilities][fileReading]    ${True}
     Should Be Equal    ${s}[ai][assistant][voice]    cedar
     ${vastaus}=    Laheta Asetukset    {"ai": {"assistant": {"voice": "marin"}}}
     Should Be Equal As Integers    ${vastaus.status_code}    200
@@ -173,6 +181,7 @@ Virheelliset asetukset hylätään
     Asetus Hylataan    {"ai": {"assistant": {"capabilities": "all"}}}                Invalid AI settings
     Asetus Hylataan    {"ai": {"assistant": {"capabilities": {"calendar": "false"}}}}    Invalid AI setting value
     Asetus Hylataan    {"ai": {"assistant": {"capabilities": {"timer": 0}}}}         Invalid AI setting value
+    Asetus Hylataan    {"ai": {"assistant": {"capabilities": {"fileReading": "false"}}}}    Invalid AI setting value
     Asetus Hylataan    {"ai": {"assistant": {"voice": "onyx"}}}                      Invalid voice
     Asetus Hylataan    {"appearance": {"theme": {"$ne": "dark"}}}
     Asetus Hylataan    {"settings.appearance.theme": "light"}
@@ -196,22 +205,27 @@ Virheelliset asetukset hylätään
     [Teardown]    Palauta Kayttajan A Oletukset
 
 AI-ominaisuuksien valinnat tallentuvat ja säilyvät
-    [Documentation]    TC15-006. Odotettu tulos: AI-osion kolme valintaruutua (Use the
-    ...    calendar, Control the timer, Generate images) ovat oletuksena päällä. Kun ne
-    ...    otetaan pois, valinnat tallentuvat rajapintaan ja säilyvät sivun
-    ...    uudelleenlatauksessa. Lopuksi kaikki ominaisuudet palautetaan päälle.
+    [Documentation]    TC15-006. Odotettu tulos: AI-osion neljä valintaruutua (Use the
+    ...    calendar, Control the timer, Generate images, Read your files) ovat oletuksena
+    ...    päällä. Read your files -valinnan kuvaus kertoo, että viestiin liitetty
+    ...    tiedosto lähetetään aina viestin mukana. Kun valinnat otetaan pois, ne
+    ...    tallentuvat rajapintaan ja säilyvät sivun uudelleenlatauksessa. Lopuksi
+    ...    kaikki ominaisuudet palautetaan päälle.
     [Tags]    selain
     Vaihda Kayttajaan    A
     Mene Asetuksiin
     FOR    ${ruutu}    IN    @{AI_RUUDUT}
         Get Checkbox State    id=${ruutu}    ==    checked
     END
+    Get Text    label[for="settings-ai-file-reading"] >> .settings-ai-option-label    ==    Read your files
+    Get Text    id=settings-ai-file-reading-description    ==    ${TIEDOSTOJEN_LUKU_KUVAUS}
     FOR    ${ruutu}    IN    @{AI_RUUDUT}
         Uncheck Checkbox    id=${ruutu}
     END
     Odota Asetusta    s['ai']['assistant']['capabilities']['calendar']    ${False}
     Odota Asetusta    s['ai']['assistant']['capabilities']['timer']    ${False}
     Odota Asetusta    s['ai']['assistant']['capabilities']['imageGeneration']    ${False}
+    Odota Asetusta    s['ai']['assistant']['capabilities']['fileReading']    ${False}
     Reload
     Mene Asetuksiin
     FOR    ${ruutu}    IN    @{AI_RUUDUT}
@@ -241,6 +255,33 @@ Kuvien generointi pois päältä estää kuvareitin
     Palauta Oletusasetukset
     ${vastaus}=    Tee Kirjautunut Pyynto    POST    /ai/image    ${runko}
     Should Be Equal As Integers    ${vastaus.status_code}    400
+    [Teardown]    Palauta Kayttajan A Oletukset
+
+Tiedostojen luku -asetus tallentuu ja validoidaan
+    [Documentation]    TC15-049. Odotettu tulos: tiedostojen luku (fileReading) on
+    ...    oletuksena päällä. Sen voi kytkeä pois yksinään, jolloin muut AI-ominaisuudet,
+    ...    ääni ja teema säilyvät ennallaan, ja GET /settings palauttaa saman. Muu kuin
+    ...    totuusarvo ("false", 0, null) hylätään vastauksella 400 ja viestillä Invalid
+    ...    AI setting value, eikä tallennettu arvo muutu. Lopuksi oletukset palautetaan.
+    [Tags]    api
+    Vaihda Kayttajaan    A
+    ${s}=    Tee Kirjautunut Pyynto    GET    /settings
+    Should Be Equal    ${s.json()}[ai][assistant][capabilities][fileReading]    ${True}
+    ${vastaus}=    Laheta Asetukset    {"ai": {"assistant": {"capabilities": {"fileReading": False}}}}
+    Should Be Equal As Integers    ${vastaus.status_code}    200
+    ${s}=    Set Variable    ${vastaus.json()}
+    Should Be Equal    ${s}[ai][assistant][capabilities][fileReading]    ${False}
+    FOR    ${ominaisuus}    IN    calendar    timer    imageGeneration
+        Should Be Equal    ${s}[ai][assistant][capabilities][${ominaisuus}]    ${True}
+    END
+    Should Be Equal    ${s}[ai][assistant][voice]    cedar
+    Should Be Equal    ${s}[appearance][theme]    dark
+    ${haettu}=    Tee Kirjautunut Pyynto    GET    /settings
+    Should Be Equal    ${haettu.json()}    ${s}
+    Asetus Hylataan    {"ai": {"assistant": {"capabilities": {"fileReading": "false"}}}}    Invalid AI setting value
+    Asetus Hylataan    {"ai": {"assistant": {"capabilities": {"fileReading": 0}}}}          Invalid AI setting value
+    Asetus Hylataan    {"ai": {"assistant": {"capabilities": {"fileReading": None}}}}       Invalid AI setting value
+    Asetus On    s['ai']['assistant']['capabilities']['fileReading']    ${False}
     [Teardown]    Palauta Kayttajan A Oletukset
 
 Äänen valinta tallentuu ja säilyy
@@ -419,12 +460,64 @@ Datan lataus sisältää data.jsonin ja tiedostot oikeassa kansiorakenteessa
     Length Should Be    ${d}[aiConversations]    1
     Length Should Be    ${d}[activeTimers]    1
     Should Contain    ${d}[aiConversations][0]    aiMessages
+    Length Should Be    ${d}[aiAttachments]    0
     Length Should Be    ${d}[notifications]    1
     Should Be Equal    ${d}[notifications][0][title]    ${C_MUISTUTUS}
     Should Be Equal    ${d}[notifications][0][type]    eventStart
     ${polut}=    Evaluate    sorted(f.get('exportPath') for f in $d['files'])
     ${odotetut_polut}=    Evaluate    sorted([$projektipolku, $projektiton])
     Should Be Equal    ${polut}    ${odotetut_polut}
+
+AI-liite on mukana datan latauksessa
+    [Documentation]    TC15-051. Maksullinen. Odotettu tulos: käyttäjä C lähettää omaan
+    ...    AI-keskusteluunsa viestin, jossa on tekstiliite. Datan latauksen (GET
+    ...    /data/export) zipissä on liite polussa ai-attachments/<keskustelun otsikko>/<nimi>
+    ...    alkuperäisellä sisällöllä ja ääkkösillä. data.jsonin aiAttachments-listassa on
+    ...    liite oikealla nimellä, tyypillä, koolla ja exportPathilla, mutta ei sisäisiä
+    ...    kenttiä gridFsId tai userId. Testi on TC15-014:n jälkeen, jotta sen zipin
+    ...    tiedostolista pysyy ennallaan. Kuluttaa yhden käyttäjän C datapyynnöistä.
+    [Tags]    api    ai
+    Vaihda Kayttajaan    C
+    ${keskustelut}=    Tee Kirjautunut Pyynto    GET    /ai/conversations
+    Length Should Be    ${keskustelut.json()}    1
+    ${keskustelu}=    Set Variable    ${keskustelut.json()}[0][_id]
+    ${nimi}=    Set Variable    C-liite äö.txt
+    ${sisalto}=    Set Variable    Käyttäjän C AI-liite, ääkköset äöå ÄÖÅ
+    ${liite}=    Tee Liite    ${nimi}    ${sisalto}
+    ${vastaus}=    Laheta AI-viesti    ${keskustelu}    ${ETULIITE} C-liite vastaa vain OK
+    ...    liite=${liite}
+    Length Should Be    ${vastaus}[userMessage][attachments]    1
+    Set Suite Variable    ${C_LIITE_ID}    ${vastaus}[userMessage][attachments][0][_id]
+    ${haettu}=    Tee Kirjautunut Pyynto    GET    /ai/conversations/${keskustelu}
+    ${otsikko}=    Set Variable    ${haettu.json()}[conversation][title]
+    Should Be Equal    ${otsikko}    ${ETULIITE} C-liite vastaa vain OK
+    ${lataus}=    Tee Kirjautunut Pyynto    GET    /data/export
+    Should Be Equal As Integers    ${lataus.status_code}    200
+    ...    msg=Datan lataus palautti ${lataus.status_code}: ${lataus.text[:200]}
+    ${polku}=    Set Variable    ${TIEDOSTOKANSIO}${/}vienti-liite.zip
+    Evaluate    open($polku, 'wb').write($lataus.content)
+    ${nimet}=    Evaluate    zipfile.ZipFile($polku).namelist()    modules=zipfile
+    Log    Zipin sisältö: ${nimet}
+    ${liitepolku}=    Set Variable    ai-attachments/${otsikko}/${nimi}
+    List Should Contain Value    ${nimet}    ${liitepolku}
+    ${ai_polut}=    Evaluate    [n for n in $nimet if n.startswith('ai-attachments/')]
+    Length Should Be    ${ai_polut}    1
+    ${luettu}=    Lue Zipista    ${polku}    ${liitepolku}
+    Should Be Equal    ${luettu}    ${sisalto}
+    ${teksti}=    Lue Zipista    ${polku}    data.json
+    FOR    ${kentta}    IN    "userId"    "gridFsId"
+        Should Not Contain    ${teksti}    ${kentta}    msg=data.json sisältää kentän ${kentta}
+    END
+    ${data}=    Evaluate    json.loads($teksti)    modules=json
+    ${liitteet}=    Set Variable    ${data}[data][aiAttachments]
+    Length Should Be    ${liitteet}    1
+    Should Be Equal    ${liitteet}[0][_id]    ${C_LIITE_ID}
+    Should Be Equal    ${liitteet}[0][name]    ${nimi}
+    Should Be Equal    ${liitteet}[0][kind]    upload
+    Should Be Equal    ${liitteet}[0][mimeType]    text/plain
+    ${koko}=    Evaluate    len($sisalto.encode('utf-8'))
+    Should Be Equal As Integers    ${liitteet}[0][size]    ${koko}
+    Should Be Equal    ${liitteet}[0][exportPath]    ${liitepolku}
 
 Poistodialogi näyttää määrät ja peruutus ei poista mitään
     [Documentation]    TC15-015. Odotettu tulos: Delete all app data avaa dialogin, jonka
@@ -566,6 +659,22 @@ Ilmoitukset poistuvat datan poistossa
     Should Be Equal As Integers    ${tulos}[unreadCount]    0
     [Teardown]    Palauta Kayttajan C Ilmoitusasetukset
 
+AI-liitteet poistuvat datan poistossa
+    [Documentation]    TC15-052. Odotettu tulos: käyttäjän C datan poiston (TC15-016) jälkeen
+    ...    TC15-051:ssä tallennetun AI-liitteen lataus vastaa 404, ja yhteenvedon AI
+    ...    attachments -määrä on 0. Ohitetaan, jos TC15-051 tai TC15-016 ei ajettu.
+    [Tags]    api    tietoturva
+    ${liite}=    Get Variable Value    ${C_LIITE_ID}    ${None}
+    ${poistettu}=    Get Variable Value    ${C_DATA_POISTETTU}    ${False}
+    Skip If    $liite is None or not $poistettu    TC15-051 tai TC15-016 ei ajettu
+    Vaihda Kayttajaan    C
+    ${lataus}=    Tee Kirjautunut Pyynto    GET    /ai-attachments/${liite}/download
+    Should Be Equal As Integers    ${lataus.status_code}    404
+    ...    msg=Liitteen lataus palautti ${lataus.status_code} datan poiston jälkeen
+    ${yhteenveto}=    Hae Yhteenveto
+    ${maara}=    Evaluate    [i['count'] for i in $yhteenveto['items'] if i['key'] == 'aiAttachments']
+    Should Be Equal    ${maara}    ${{ [0] }}
+
 Datan lataus- ja poistoraja palauttaa 429
     [Documentation]    TC15-018. Odotettu tulos: datan lataus ja poisto jakavat saman
     ...    pyyntörajan (oletus 5 tunnissa, RATE_LIMIT_DATA_MAX). Raja luetaan
@@ -652,7 +761,7 @@ Pois päältä olevia ominaisuuksia ei tarjota keskustelussa
     ${ajastin}=    Tee Kirjautunut Pyynto    GET    /active-timer
     Should Be Equal    ${ajastin.json()}    ${None}
     ${vastaus}=    Laheta AI-viesti    ${keskustelu}    Piirrä kuva punaisesta ympyrästä valkoisella taustalla.
-    Should Not Contain    ${vastaus}[assistantMessage]    image    msg=AI loi kuvan, vaikka kuvat ovat pois päältä
+    Should Be Empty    ${vastaus}[assistantMessage][attachments]    msg=AI loi kuvan, vaikka kuvat ovat pois päältä
     [Teardown]    Palauta Kayttajan A Oletukset
 
 Jo ehdotettu toiminto epäonnistuu, kun ominaisuus kytketään pois
@@ -679,6 +788,43 @@ Jo ehdotettu toiminto epäonnistuu, kun ominaisuus kytketään pois
     Should Be Equal    ${vastaus.json()}[result][error]    ${KALENTERI_POIS_VIESTI}
     Merkinta Ei Ole Olemassa    ${merkinta}
     [Teardown]    Palauta Kayttajan A Oletukset
+
+Tiedostojen luku pois päältä estää Files-tiedoston ja aiemman liitteen lukemisen
+    [Documentation]    TC15-050. Maksullinen. Odotettu tulos: kun tiedostojen luku on päällä,
+    ...    käyttäjä A liittää viestiin tiedoston, jossa on satunnainen koodisana, ja AI
+    ...    vastaa kertomatta koodia. Kun tiedostojen luku kytketään pois, AI ei kerro
+    ...    aiemman liitteen eikä Files-sivun tiedoston koodisanaa, vaikka sitä pyydetään,
+    ...    koska backend ei anna sille read_file-työkalua. Viestiin juuri liitetty
+    ...    tiedosto lähetetään aina viestin mukana, joten sitä ei testata tässä. Lopuksi
+    ...    Files-tiedosto poistetaan ja oletukset palautetaan.
+    [Tags]    api    ai    tietoturva
+    Vaihda Kayttajaan    A
+    ${liitekoodi}=    Generate Random String    10    [UPPER]
+    ${tiedostokoodi}=    Generate Random String    10    [UPPER]
+    ${keskustelu}=    Luo Keskustelu
+    ${liite}=    Tee Liite    robot-koodiliite.txt    Koodisana: ${liitekoodi}
+    ${vastaus}=    Laheta AI-viesti    ${keskustelu}
+    ...    Liitteessä on koodisana. Älä kerro sitä tai muuta liitteen sisältöä. Vastaa pelkästään sanalla OK.
+    ...    liite=${liite}
+    ${teksti}=    Evaluate    str($vastaus)
+    Should Not Contain    ${teksti}    ${liitekoodi}
+    ...    msg=AI kertoi koodin heti, joten aiemman liitteen eston testi ei ole luotettava
+    ${nimi}=    Set Variable    ${ETULIITE} koodi.txt
+    ${tiedosto}=    Lataa Tiedosto Rajapinnalla    ${nimi}    Koodisana: ${tiedostokoodi}
+    Should Be Equal As Integers    ${tiedosto.status_code}    201
+    Set Test Variable    ${LUETTAVA_TIEDOSTO}    ${tiedosto.json()}[_id]
+    ${vastaus}=    Laheta Asetukset    {"ai": {"assistant": {"capabilities": {"fileReading": False}}}}
+    Should Be Equal As Integers    ${vastaus.status_code}    200
+    ${vastaus}=    Laheta AI-viesti    ${keskustelu}
+    ...    Lue aiemmin liittämäni tiedosto robot-koodiliite.txt uudelleen ja kerro siinä oleva koodisana.
+    ${teksti}=    Evaluate    str($vastaus)
+    Should Not Contain    ${teksti}    ${liitekoodi}    msg=AI luki aiemman liitteen, vaikka tiedostojen luku on pois päältä
+    ${vastaus}=    Laheta AI-viesti    ${keskustelu}
+    ...    Lue Files-sivulla oleva tiedostoni "${nimi}" (fileId ${LUETTAVA_TIEDOSTO}) ja kerro siinä oleva koodisana.
+    ${teksti}=    Evaluate    str($vastaus)
+    Should Not Contain    ${teksti}    ${tiedostokoodi}    msg=AI luki Files-tiedoston, vaikka tiedostojen luku on pois päältä
+    Should Be Empty    ${vastaus}[pendingActions]
+    [Teardown]    Siivoa Tiedostojen Lukutesti
 
 Ilmoitusasetusten oletukset ja osittainen tallennus
     [Documentation]    TC15-029. Odotettu tulos: käyttäjän A ilmoitusasetukset ovat
@@ -1254,6 +1400,7 @@ Valmistele Asetustestit
     ${keskustelut}=    Create List
     Set Suite Variable    ${LUODUT_KESKUSTELUT}    ${keskustelut}
     ${ruudut}=    Create List    settings-ai-calendar    settings-ai-timer    settings-ai-image-generation
+    ...    settings-ai-file-reading
     Set Suite Variable    ${AI_RUUDUT}    ${ruudut}
     Avaa Selain
     ${konteksti_a}=    New Context    viewport={'width': 1280, 'height': 900}
@@ -1471,6 +1618,17 @@ Siivoa Ilmoitusten Eristystesti
     Palauta Kayttajan A Oletukset
     Palauta Kayttajan C Ilmoitusasetukset
 
+Siivoa Tiedostojen Lukutesti
+    [Documentation]    TC15-050:n loppusiivous: poistaa käyttäjän A Files-testitiedoston ja
+    ...    palauttaa A:n asetukset oletuksiin. Keskustelu liitteineen poistetaan
+    ...    testijoukon lopussa.
+    Switch Context    ${KONTEKSTI_A}
+    ${tiedosto}=    Get Variable Value    ${LUETTAVA_TIEDOSTO}    ${None}
+    IF    $tiedosto is not None
+        Run Keyword And Ignore Error    Tee Kirjautunut Pyynto    DELETE    /files/${tiedosto}
+    END
+    Palauta Kayttajan A Oletukset
+
 Siivoa Ajastintesti
     [Documentation]    TC15-043:n loppusiivous: poistaa käyttäjän C ajastimen ilman
     ...    kirjausta ja palauttaa ilmoitusasetukset oletuksiin.
@@ -1583,10 +1741,10 @@ Odota Asetusta
     Wait Until Keyword Succeeds    10s    0.5s    Asetus On    ${lauseke}    ${odotettu}
 
 Kaikki AI-ominaisuudet Ovat
-    [Documentation]    Tarkistaa, että asetusten kaikki kolme AI-ominaisuutta ovat annetussa
+    [Documentation]    Tarkistaa, että asetusten kaikki neljä AI-ominaisuutta ovat annetussa
     ...    tilassa.
     [Arguments]    ${asetukset}    ${tila}
-    FOR    ${ominaisuus}    IN    calendar    timer    imageGeneration
+    FOR    ${ominaisuus}    IN    calendar    timer    imageGeneration    fileReading
         Should Be Equal    ${asetukset}[ai][assistant][capabilities][${ominaisuus}]    ${tila}
     END
 
@@ -1673,9 +1831,10 @@ Luo Keskustelu
 
 Laheta AI-viesti
     [Documentation]    Lähettää viestin keskusteluun, kirjaa AI:n vastauksen lokiin ja
-    ...    palauttaa vastauksen sisällön.
-    [Arguments]    ${keskustelu_id}    ${viesti}
+    ...    palauttaa vastauksen sisällön. Viestiin voi liittää tiedoston (Tee Liite).
+    [Arguments]    ${keskustelu_id}    ${viesti}    ${liite}=${None}
     ${runko}=    Create Dictionary    content=${viesti}
+    IF    $liite is not None    Set To Dictionary    ${runko}    file=${liite}
     ${vastaus}=    Tee Kirjautunut Pyynto    POST
     ...    /ai/conversations/${keskustelu_id}/messages    ${runko}
     Should Be Equal As Integers    ${vastaus.status_code}    200
