@@ -249,6 +249,9 @@ Valmistele Ajanseurantatestit
 Valmistele Ajastintesti
     [Documentation]    Varmistaa, ettei edellisestä testistä jää ajastinta käyntiin, ja
     ...    avaa testitehtävän Tasks-sivulla. Jäänyt ajastin poistetaan ilman kirjausta.
+    ...    Ensin odotetaan, että edellisen testin pyynnöt (esim. ajastimen tallennus) ovat
+    ...    valmiit, ettei ajastin tallennu vasta poiston jälkeen.
+    Run Keyword And Ignore Error    Wait For Load State    networkidle    timeout=10s
     Run Keyword And Ignore Error    Tee Kirjautunut Pyynto    DELETE    /active-timer
     Reload
     Mene Testitehtavaan

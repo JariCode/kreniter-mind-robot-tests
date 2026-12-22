@@ -89,10 +89,11 @@ Vahvista Salasanalla Jos Pyydetaan
     ...    kuten tilin poistoa ("Verification required"). Jos salasanakenttä
     ...    ilmestyy, syötetään salasana ja painetaan Continue. Muuten ei tehdä mitään.
     ...    Continue valitaan tekstin perusteella, koska taustalla on samaan aikaan
-    ...    toinen samanluokkainen painike.
+    ...    toinen samanluokkainen painike. Clerkin varmennusikkuna voi latautua
+    ...    hitaasti, joten salasanakenttää odotetaan 15 sekuntia.
     [Arguments]    ${salasana}=${TESTISALASANA}
     ${pyydetaan}=    Run Keyword And Return Status
-    ...    Wait For Elements State    input[name="password"]    visible    timeout=5s
+    ...    Wait For Elements State    input[name="password"]    visible    timeout=15s
     IF    ${pyydetaan}
         Fill Text    input[name="password"]    ${salasana}
         Click    .cl-formButtonPrimary >> text=Continue

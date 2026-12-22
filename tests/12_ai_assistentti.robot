@@ -430,7 +430,7 @@ Liitteen lataus palauttaa turvaotsakkeet ja alkuperäisen sisällön
     ...    jossa tiedostonimen lainausmerkit on koodattu eivätkä riko otsaketta,
     ...    Cache-Control "private, no-store" ja X-Content-Type-Options nosniff.
     ...    Ohitetaan, jos TC11-025 ei ajettu.
-    [Tags]    api    tietoturva
+    [Tags]    api    ai    tietoturva
     ${liite}=    Get Variable Value    ${LIITE_ID}    ${None}
     Skip If    $liite is None    TC11-025 ei ajettu
     Vaihda Kayttajaan    A
@@ -451,7 +451,7 @@ Toinen käyttäjä ei pääse liitteeseen
     ...    käyttäjän A keskusteluun (404 ennen OpenAI-kutsua), eikä A:n keskusteluun
     ...    synny viestiä. B ei voi ladata A:n liitettä (404), mutta A voi (200). Liitteen
     ...    osa ohitetaan, jos TC11-025 ei ajettu.
-    [Tags]    api    tietoturva
+    [Tags]    api    ai    tietoturva
     Vaihda Kayttajaan    A
     ${ennen}=    Viestien Maara    ${KESKUSTELU_ID}
     Vaihda Kayttajaan    B

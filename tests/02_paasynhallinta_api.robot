@@ -125,6 +125,19 @@ Suojatut reitit vaativat kirjautumisen
     POST      /ai/speech/sample
     POST      /ai/image
     GET       /ai-attachments/${OLEMATON_ID}/download
+    # Coding AI
+    GET       /coding-ai/projects
+    GET       /coding-ai/conversations
+    POST      /coding-ai/conversations
+    GET       /coding-ai/conversations/${OLEMATON_ID}
+    DELETE    /coding-ai/conversations/${OLEMATON_ID}
+    POST      /coding-ai/conversations/${OLEMATON_ID}/messages
+    POST      /coding-ai/conversations/${OLEMATON_ID}/patch
+    GET       /coding-repo/projects/${OLEMATON_ID}/tree
+    GET       /coding-repo/projects/${OLEMATON_ID}/find
+    GET       /coding-repo/projects/${OLEMATON_ID}/search
+    GET       /coding-repo/projects/${OLEMATON_ID}/file
+    GET       /coding-ai-attachments/${OLEMATON_ID}/download
 
 Väärennetty tunniste hylätään
     [Documentation]    TC02-002. Odotettu tulos: väärennetyllä tai muokatulla
@@ -155,6 +168,10 @@ Väärennetty tunniste hylätään
     GET    /notifications
     GET    /ai/conversations
     GET    /ai-attachments/${OLEMATON_ID}/download
+    GET    /coding-ai/projects
+    GET    /coding-ai/conversations
+    GET    /coding-repo/projects/${OLEMATON_ID}/tree
+    GET    /coding-ai-attachments/${OLEMATON_ID}/download
 
 Oikealla tunnisteella pääsee rajapintaan
     [Documentation]    TC02-003. Odotettu tulos: kirjautuneen käyttäjän tunnisteella

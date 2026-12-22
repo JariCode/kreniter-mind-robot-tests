@@ -663,7 +663,7 @@ AI-liitteet poistuvat datan poistossa
     [Documentation]    TC15-052. Odotettu tulos: käyttäjän C datan poiston (TC15-016) jälkeen
     ...    TC15-051:ssä tallennetun AI-liitteen lataus vastaa 404, ja yhteenvedon AI
     ...    attachments -määrä on 0. Ohitetaan, jos TC15-051 tai TC15-016 ei ajettu.
-    [Tags]    api    tietoturva
+    [Tags]    api    ai    tietoturva
     ${liite}=    Get Variable Value    ${C_LIITE_ID}    ${None}
     ${poistettu}=    Get Variable Value    ${C_DATA_POISTETTU}    ${False}
     Skip If    $liite is None or not $poistettu    TC15-051 tai TC15-016 ei ajettu

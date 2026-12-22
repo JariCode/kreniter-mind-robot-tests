@@ -34,6 +34,10 @@ Jokaisella sivulla on yksi pääotsikko
     [Tags]    selain
     FOR    ${sivu}    IN    @{SIVUT}
         Avaa Sivu    ${sivu}
+        # Osa sivuista näyttää latauksen ajan Loading-näkymän ilman h1-otsikkoa,
+        # joten odotetaan otsikkoa ennen laskentaa. Jos sitä ei tule, määrä on 0
+        # ja tarkistus epäonnistuu.
+        Run Keyword And Ignore Error    Wait For Elements State    h1    visible    timeout=10s
         ${maara}=    Get Element Count    h1
         Run Keyword And Continue On Failure    Should Be Equal As Integers    ${maara}    1
         ...    msg=Sivulla ${sivu} on ${maara} h1-otsikkoa, odotettiin 1
